@@ -1,0 +1,169 @@
+# Holtwood Rounded Notes
+
+一款面向笔记软件的中英混排字体与可复现构建工具：英文使用 Code New Roman，中文使用 Resource Han Rounded CN，并保留接近系统字体 fallback 的自然宽度关系。
+
+A personal composite notes font and reproducible build pipeline: Code New Roman for Latin text, Resource Han Rounded CN for CJK text, with natural fallback-like widths rather than a strict terminal grid.
+
+![Holtwood Rounded Notes preview](preview/holtwood-rounded-notes-preview.png)
+
+## 特点
+
+- 单一字体文件内同时包含英文和中文，适合只能选择一个字体的笔记软件。
+- 拉丁字母、数字和 ASCII 符号来自 Code New Roman。
+- 汉字、中文标点和全角字符来自 Resource Han Rounded CN。
+- 不强制中英 `2:1` 宽度，保留自然 fallback 比例。
+- 不包含 Nerd Font 图标。
+- 提供 Regular、Bold、Italic 三个静态 TTF。
+- Italic 中英文为斜体，中文保持正体。
+- 中文常用的 `——`、`……`、弯引号和间隔号优先使用中文侧字形。
+
+## 下载
+
+编译好的字体不直接提交在 git 仓库中，请从 [GitHub Releases](../../releases) 下载：
+
+- `HoltwoodRoundedNotes-Regular.ttf`
+- `HoltwoodRoundedNotes-Bold.ttf`
+- `HoltwoodRoundedNotes-Italic.ttf`
+- `HoltwoodRoundedNotes-v0.1.0.zip`
+- `SHA256SUMS.txt`
+
+每个 TTF 约 14MB，因为保留了完整的中文覆盖。
+
+## 安装
+
+### Windows
+
+1. 下载并解压 release zip，或下载三个独立 TTF。
+2. 选中三个 `.ttf` 文件。
+3. 右键选择“安装”或“为所有用户安装”。
+4. 重启笔记软件。
+
+### macOS
+
+双击 `.ttf` 文件，通过 Font Book 安装，然后重启笔记软件。
+
+### Linux
+
+```bash
+mkdir -p ~/.local/share/fonts/holtwood-rounded-notes
+cp HoltwoodRoundedNotes-*.ttf ~/.local/share/fonts/holtwood-rounded-notes/
+fc-cache -f
+```
+
+## 在笔记软件中使用
+
+安装系统字体后，选择字体族：
+
+```text
+Holtwood Rounded Notes
+```
+
+### Trilium
+
+桌面端进入：
+
+```text
+Options → Appearance → Fonts
+```
+
+启用 “Use different fonts”，把 Document text 设置为 `Holtwood Rounded Notes`。也可以按需设置 Interface text、Note tree 和 Monospace text。
+
+服务器端或需要同步字体文件时，也可以把 TTF 作为字体文件导入 Trilium，并在字体预览中启用 “In font picker”。
+
+### UpNote
+
+桌面端进入：
+
+```text
+Settings → Editor → Font
+```
+
+选择 `Holtwood Rounded Notes`。如果没有出现，重启应用并确认 UpNote 是支持系统自定义字体的版本。
+
+### 思源笔记
+
+Windows 桌面端进入：
+
+```text
+设置 → 编辑器 → 字体
+```
+
+选择 `Holtwood Rounded Notes`。
+
+如果需要在多端同步字体，可以把三个 TTF 放到思源工作空间的 `data/plugins/fonts/`，再用 CSS 代码片段通过 `@font-face` 加载。
+
+## 自行构建
+
+依赖：
+
+- Python 3.11+
+- [uv](https://docs.astral.sh/uv/)
+- GNU Make（Windows 可使用 WSL）
+
+构建与验证：
+
+```bash
+git clone https://github.com/holtwood/holtwood-rounded-notes.git
+cd holtwood-rounded-notes
+uv sync
+make build
+make check
+make package
+```
+
+说明：
+
+- `make build` 会下载固定版本的上游字体并校验 SHA-256。
+- `make check` 会验证 cmap、宽度、表结构、样式元数据，并生成预览图。
+- `make package` 会生成 release zip 和 `SHA256SUMS.txt`。
+- 上游源字体和生成的 TTF 不会提交到仓库；发布时以 GitHub Release 资产分发。
+
+## 设计参数
+
+| 项目 | 当前值 |
+| --- | --- |
+| 输出格式 | static TrueType TTF |
+| UPM | 1000 |
+| ASCII 宽度 | 550 units |
+| 中文全角宽度 | 1000 units |
+| 中英宽度比 | 约 1.818:1 |
+| hhea / typo metrics | ascent 920, descent -251, lineGap 0 |
+| 字体版本 | 0.1.0 |
+
+`——`、`……`、`·`、弯引号等重叠标点优先使用 Resource Han Rounded。详细规则见 `scripts/build.py`。
+
+## 当前边界
+
+这是 v0.1.0，不是最终精修版：
+
+- 不包含 Nerd Font 图标。
+- 不包含 Bold Italic；应用会对粗斜体做合成。
+- 不做严格终端等宽网格。
+- 不做竖排 OpenType 特性。
+- 当前为 unhinted 版本；低 DPI 小字号表现仍可按需单独调优。
+- 高级 GSUB/GPOS、竖排度量和复杂标点压缩没有合并。
+
+## 项目结构
+
+```text
+scripts/download_sources.py   # 下载并校验上游字体
+scripts/build.py              # 合并、裁剪、重建字体
+scripts/verify.py             # 结构与宽度验证
+scripts/render_preview.py     # PNG/HTML 预览
+scripts/package_release.py    # release zip 与校验和
+licenses/                     # 本项目与上游许可证文本
+preview/                      # 预览图与本地 HTML 预览
+dist/                         # 生成的字体与发布包（不入库）
+sources/                      # 上游字体缓存（不入库）
+```
+
+## 许可证与 attribution
+
+- Holtwood Rounded Notes 字体软件使用 [SIL Open Font License 1.1](licenses/OFL-1.1.txt)。
+- 本项目的原创构建脚本和文档使用 [MIT License](licenses/MIT.txt)。
+- 英文部分来自 Sam Radian 的 Code New Roman；上游链接按许可证要求保留：`http://fb.com/Code.New.Roman`。
+- 中文部分来自 Cyano Hao 的 Resource Han Rounded CN，其中包含 Adobe Source Han Sans 的衍生内容。
+- 本字体不使用 Adobe 的 Reserved Font Name `Source`。
+- 完整 attribution 见 [licenses/NOTICE.txt](licenses/NOTICE.txt)。
+
+这是一个非官方个人衍生构建，与上游作者无关，也不由上游作者背书。

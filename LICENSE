@@ -1,0 +1,14 @@
+Holtwood Rounded Notes uses a dual-license structure:
+
+1. The generated font software, including the Holtwood Rounded Notes TTF files,
+   is licensed under the SIL Open Font License 1.1.
+   See licenses/OFL-1.1.txt.
+
+2. The original build scripts, packaging scripts and project documentation in
+   this repository are licensed under the MIT License.
+   See licenses/MIT.txt.
+
+Upstream attribution and license texts are preserved in the licenses/
+directory. In particular, Resource Han Rounded contains portions derived from
+Adobe Source Han Sans; the Reserved Font Name "Source" is not used by this
+derivative family.

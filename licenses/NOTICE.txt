@@ -1,0 +1,16 @@
+Holtwood Rounded Notes is a personal derivative composite font.
+
+Latin glyphs are derived from Code New Roman by Sam Radian.
+Code New Roman upstream link: http://fb.com/Code.New.Roman
+
+CJK glyphs are derived from Resource Han Rounded CN by Cyano Hao, which in turn
+contains portions derived from Adobe Source Han Sans.
+Resource Han Rounded upstream project: https://github.com/CyanoHao/Resource-Han-Rounded
+
+The font software is distributed under the SIL Open Font License 1.1. The
+reserved font name "Source" is not used by this derivative family. This build
+is unofficial and is not endorsed by the upstream authors.
+
+Upstream license texts are preserved in this directory:
+- CodeNewRoman-license.txt
+- ResourceHanRounded-OFL.txt

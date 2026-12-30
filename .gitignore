@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+
+# Downloaded upstream sources and generated binary artifacts
+sources/*.otf
+sources/*.ttf
+sources/*.7z
+dist/*.ttf
+dist/*.zip
+dist/SHA256SUMS.txt
