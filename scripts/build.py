@@ -17,6 +17,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from fontTools.merge import Merger
+from fontTools.misc.timeTools import timestampFromString
 from fontTools.subset import Options as SubsetOptions
 from fontTools.subset import Subsetter
 from fontTools.ttLib import TTFont
@@ -33,6 +34,7 @@ VERSION = "0.1.0"
 VENDOR = "HOLT"
 FINAL_UPM = 1000
 LATIN_TARGET_WIDTH = 550
+REPRODUCIBLE_TIMESTAMP = timestampFromString("Thu Jan  1 00:00:00 2026")
 
 # These shared punctuation codepoints are more important to Chinese prose than
 # to English prose in this personal notes font, so Resource Han Rounded wins
@@ -282,6 +284,8 @@ def update_metrics_and_flags(font: TTFont, style: StyleBuild) -> None:
     os2.recalcCodePageRanges(font)
 
     head = font["head"]
+    head.created = REPRODUCIBLE_TIMESTAMP
+    head.modified = REPRODUCIBLE_TIMESTAMP
     head.macStyle = (0x01 if style.bold else 0) | (0x02 if style.italic else 0)
 
     post = font["post"]
@@ -334,7 +338,6 @@ def build_style(
         "output": str(output.relative_to(ROOT)),
         "sha256": sha256(output),
         "bytes": output.stat().st_size,
-        "elapsed_seconds": round(elapsed, 3),
     }
 
 
