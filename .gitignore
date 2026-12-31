@@ -12,3 +12,7 @@ dist/*.woff2
 dist/*.css
 dist/*.zip
 dist/SHA256SUMS.txt
+dist/trial/
+dist/web-split/
+sources/NerdFontsSymbolsOnly.zip
+sources/nerd-glyphnames.json

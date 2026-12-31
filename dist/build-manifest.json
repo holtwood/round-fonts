@@ -1,14 +1,271 @@
 {
-  "family": "Holtwood Rounded Notes",
-  "version": "0.2.1",
-  "font_revision": "0.201",
+  "families": [
+    {
+      "family": "Ink Round",
+      "family_zh": "墨圆体",
+      "coverage": {
+        "codepoints": 32490,
+        "resource_han": 27772
+      },
+      "outputs": [
+        {
+          "style": {
+            "style": "Regular",
+            "file_suffix": "Regular",
+            "latin_file": "CodeNewRoman-Regular.otf",
+            "cjk_file": "ResourceHanRoundedCN-Regular.ttf",
+            "weight_class": 400,
+            "bold": false,
+            "italic": false,
+            "synthesize_oblique": false
+          },
+          "output": "dist/InkRound-Regular.ttf",
+          "sha256": "b6b2061cf1abe9e5d6717c8abd09fcb4a5ec4910272d546888e781010ccf6cd8",
+          "bytes": 14384148
+        },
+        {
+          "style": {
+            "style": "Bold",
+            "file_suffix": "Bold",
+            "latin_file": "CodeNewRoman-Bold.otf",
+            "cjk_file": "ResourceHanRoundedCN-Bold.ttf",
+            "weight_class": 700,
+            "bold": true,
+            "italic": false,
+            "synthesize_oblique": false
+          },
+          "output": "dist/InkRound-Bold.ttf",
+          "sha256": "b043c19673716edbf7f909d7dc6ddae7e23a504c48a077fe8c68aa7b78f5c5f7",
+          "bytes": 13706772
+        },
+        {
+          "style": {
+            "style": "Italic",
+            "file_suffix": "Italic",
+            "latin_file": "CodeNewRoman-Italic.otf",
+            "cjk_file": "ResourceHanRoundedCN-Regular.ttf",
+            "weight_class": 400,
+            "bold": false,
+            "italic": true,
+            "synthesize_oblique": false
+          },
+          "output": "dist/InkRound-Italic.ttf",
+          "sha256": "780cfaa2242d18718e81b8e945da1ccb1a8ee060dc3b763d683ec6a19b69297f",
+          "bytes": 14389988
+        },
+        {
+          "style": {
+            "style": "Bold Italic",
+            "file_suffix": "BoldItalic",
+            "latin_file": "CodeNewRoman-Bold.otf",
+            "cjk_file": "ResourceHanRoundedCN-Bold.ttf",
+            "weight_class": 700,
+            "bold": true,
+            "italic": true,
+            "synthesize_oblique": true
+          },
+          "output": "dist/InkRound-BoldItalic.ttf",
+          "sha256": "4e4ee89327d74612b87f2da67f423cf2b25a7534b39cdb8a5ca019f8ae11eda1",
+          "bytes": 13713508
+        }
+      ],
+      "ttc_output": {
+        "output": "dist/InkRound.ttc",
+        "faces": [
+          "Regular",
+          "Bold",
+          "Italic",
+          "Bold Italic"
+        ],
+        "sha256": "5f37335e6a067a9cdc9731feac1c00003cf4668e6f1d6a6103cf561780420382",
+        "bytes": 28561376
+      },
+      "woff2_outputs": [
+        {
+          "style": "Regular",
+          "output": "dist/InkRound-Regular.woff2",
+          "sha256": "8f1e7aa892babc23fd09aadd32f2f9ce579d80a159919143d1c3c69814d3ad7b",
+          "bytes": 4908512
+        },
+        {
+          "style": "Bold",
+          "output": "dist/InkRound-Bold.woff2",
+          "sha256": "d54a8fd5b4a6c7ec7988383de22e25bc3cfbbee434e2bc0649cc2280a50131c0",
+          "bytes": 5007372
+        },
+        {
+          "style": "Italic",
+          "output": "dist/InkRound-Italic.woff2",
+          "sha256": "f6e02407dd65cf386f94909f815626cc386c98d553fec54fa119227b9e6ff272",
+          "bytes": 4912008
+        },
+        {
+          "style": "Bold Italic",
+          "output": "dist/InkRound-BoldItalic.woff2",
+          "sha256": "700ae9c2325e57b72d80db76deb808b2a274ea2f05ef42e174e2345b1e54d277",
+          "bytes": 5011756
+        }
+      ],
+      "css_output": {
+        "output": "dist/ink-round.css",
+        "sha256": "b3ebdeac1dbf4781ecff99365b8039a98e0cecb8d5a5cc54830905391a9bedfc",
+        "bytes": 847
+      },
+      "inputs": [
+        "CodeNewRoman-Bold.otf",
+        "CodeNewRoman-Italic.otf",
+        "CodeNewRoman-Regular.otf",
+        "ResourceHanRoundedCN-Bold.ttf",
+        "ResourceHanRoundedCN-Regular.ttf"
+      ]
+    },
+    {
+      "family": "Clear Round",
+      "family_zh": "清圆体",
+      "coverage": {
+        "codepoints": 35386,
+        "resource_han": 3,
+        "wenyuan_han": 30665,
+        "wenyuan_weights": [
+          380,
+          570
+        ],
+        "wenyuan_source": "https://github.com/takushun-wu/WenYuanFonts/releases/download/v1.110/WenYuanRoundedSCVF.ttf"
+      },
+      "outputs": [
+        {
+          "style": {
+            "style": "Regular",
+            "file_suffix": "Regular",
+            "latin_file": "CodeNewRoman-Regular.otf",
+            "cjk_file": "ResourceHanRoundedCN-Regular.ttf",
+            "weight_class": 400,
+            "bold": false,
+            "italic": false,
+            "synthesize_oblique": false
+          },
+          "output": "dist/ClearRound-Regular.ttf",
+          "sha256": "9a244fc4d53b151d07c52d68a764f38e5cbc397727b1808085c72f7c664fe6da",
+          "bytes": 18993856
+        },
+        {
+          "style": {
+            "style": "Bold",
+            "file_suffix": "Bold",
+            "latin_file": "CodeNewRoman-Bold.otf",
+            "cjk_file": "ResourceHanRoundedCN-Bold.ttf",
+            "weight_class": 700,
+            "bold": true,
+            "italic": false,
+            "synthesize_oblique": false
+          },
+          "output": "dist/ClearRound-Bold.ttf",
+          "sha256": "8554688417721a7a88c37adf0a3887883eb2fcbe580391f2a01207c37696a424",
+          "bytes": 18958752
+        },
+        {
+          "style": {
+            "style": "Italic",
+            "file_suffix": "Italic",
+            "latin_file": "CodeNewRoman-Italic.otf",
+            "cjk_file": "ResourceHanRoundedCN-Regular.ttf",
+            "weight_class": 400,
+            "bold": false,
+            "italic": true,
+            "synthesize_oblique": false
+          },
+          "output": "dist/ClearRound-Italic.ttf",
+          "sha256": "68d72cd2c2831ac622836ccc8a410dfb60f0aef1bc1bacb2c7eb5ea7ce9a310f",
+          "bytes": 18999700
+        },
+        {
+          "style": {
+            "style": "Bold Italic",
+            "file_suffix": "BoldItalic",
+            "latin_file": "CodeNewRoman-Bold.otf",
+            "cjk_file": "ResourceHanRoundedCN-Bold.ttf",
+            "weight_class": 700,
+            "bold": true,
+            "italic": true,
+            "synthesize_oblique": true
+          },
+          "output": "dist/ClearRound-BoldItalic.ttf",
+          "sha256": "0d1c8e8f47fa8dc3393a2330a5951e8d8a73d736c33714ccb68b0694fc551f87",
+          "bytes": 18965488
+        }
+      ],
+      "ttc_output": {
+        "output": "dist/ClearRound.ttc",
+        "faces": [
+          "Regular",
+          "Bold",
+          "Italic",
+          "Bold Italic"
+        ],
+        "sha256": "5693eb0be3e5867d7c36e9d291d1e7b66de67ac6e3bb7f0df82a431ec83edbe1",
+        "bytes": 38505200
+      },
+      "woff2_outputs": [
+        {
+          "style": "Regular",
+          "output": "dist/ClearRound-Regular.woff2",
+          "sha256": "51d0806b2892f947726d8b5ceac7aca07d511908ec0cb1c60af2ad93a18af63d",
+          "bytes": 6621564
+        },
+        {
+          "style": "Bold",
+          "output": "dist/ClearRound-Bold.woff2",
+          "sha256": "49b9fcb5bc5dffebf96b479451f33d4dc10662c5c0605703e0db43efb8f6c6d2",
+          "bytes": 6680528
+        },
+        {
+          "style": "Italic",
+          "output": "dist/ClearRound-Italic.woff2",
+          "sha256": "f114d71a0f61cbcb4f2b29e3a2e1fec557e80e4f7fdba2d3b4ee0f4ce5df0d5d",
+          "bytes": 6624276
+        },
+        {
+          "style": "Bold Italic",
+          "output": "dist/ClearRound-BoldItalic.woff2",
+          "sha256": "f792beabf51ca0592a11809f68db05e4c7b83764023d2f8fda2da8ccd3c1afde",
+          "bytes": 6685968
+        }
+      ],
+      "css_output": {
+        "output": "dist/clear-round.css",
+        "sha256": "821471ead89352a7390d8fba0ca1bffa74099c0f1ffe82e1bc25b0d7f1639a2f",
+        "bytes": 865
+      },
+      "inputs": [
+        "CodeNewRoman-Bold.otf",
+        "CodeNewRoman-Italic.otf",
+        "CodeNewRoman-Regular.otf",
+        "ResourceHanRoundedCN-Bold.ttf",
+        "ResourceHanRoundedCN-Regular.ttf",
+        "WenYuanRoundedSCVF.ttf"
+      ]
+    }
+  ],
+  "version": "0.5.0",
+  "font_revision": "0.500",
   "final_upm": 1000,
   "latin_scale": 1.08,
   "latin_target_width": 594,
   "width_policy": "natural fallback widths with 1.08x Latin optical scaling; no enforced 1:2 terminal grid",
   "opentype_features": {
     "GSUB": [
-      "ccmp"
+      "calt",
+      "ccmp",
+      "dlig",
+      "onum",
+      "ss04",
+      "ss05",
+      "ss06",
+      "ss07",
+      "ss08",
+      "ss09",
+      "subs",
+      "sups"
     ],
     "GPOS": [
       "chws",
@@ -105,7 +362,7 @@
     "U+277E",
     "U+277F"
   ],
-  "unicode_ownership": {
+  "base_unicode_ownership": {
     "latin_source_cmap": 2215,
     "cjk_source_cmap": 30887,
     "overlap": 634,
@@ -133,110 +390,225 @@
     "ResourceHanRoundedCN-Regular.ttf": {
       "sha256": "1c5c623f008eabef10c45135a48b01b46311f9369c28857355872cfe05f48dc0",
       "bytes": 14663464
+    },
+    "WenYuanRoundedSCVF.ttf": {
+      "sha256": "00d2089b6c51b8e0ed0fb237b1a525d0b42acd1513bbca2433e40d277f70a631",
+      "bytes": 47040896
+    },
+    "NerdFontsSymbolsOnly.zip": {
+      "sha256": "fdca3682534f6f65e1ccb2345b0362ccf67d9b8eca7c8025330946e93e2473bc",
+      "bytes": 3055824
+    },
+    "nerd-glyphnames.json": {
+      "sha256": "d2fa6615a38eb527462cb71ff17aa44b1d6453d437ed263ab8d5b458393669e8",
+      "bytes": 545560
     }
   },
-  "outputs": [
+  "nf_families": [
     {
-      "style": {
-        "style": "Regular",
-        "file_suffix": "Regular",
-        "latin_file": "CodeNewRoman-Regular.otf",
-        "cjk_file": "ResourceHanRoundedCN-Regular.ttf",
-        "weight_class": 400,
-        "bold": false,
-        "italic": false,
-        "synthesize_oblique": false
+      "family": "Ink Round NF",
+      "family_zh": "墨圆体 NF",
+      "base": "Ink Round",
+      "coverage": {
+        "codepoints": 42543,
+        "resource_han": 27772,
+        "icons": 10053
       },
-      "output": "dist/HoltwoodRoundedNotes-Regular.ttf",
-      "sha256": "9fdd6beb40ccf001abe95d11ff6b622942f55c513af735a7d8a256f9f75d15f7",
-      "bytes": 14358952
+      "outputs": [
+        {
+          "style": {
+            "style": "Regular",
+            "file_suffix": "Regular",
+            "latin_file": "CodeNewRoman-Regular.otf",
+            "cjk_file": "ResourceHanRoundedCN-Regular.ttf",
+            "weight_class": 400,
+            "bold": false,
+            "italic": false,
+            "synthesize_oblique": false
+          },
+          "output": "dist/InkRoundNF-Regular.ttf",
+          "sha256": "c867e6bf9e60729cd2baf59580d785138113f151f768b9ad7d43156099814485",
+          "bytes": 16385460
+        },
+        {
+          "style": {
+            "style": "Bold",
+            "file_suffix": "Bold",
+            "latin_file": "CodeNewRoman-Bold.otf",
+            "cjk_file": "ResourceHanRoundedCN-Bold.ttf",
+            "weight_class": 700,
+            "bold": true,
+            "italic": false,
+            "synthesize_oblique": false
+          },
+          "output": "dist/InkRoundNF-Bold.ttf",
+          "sha256": "9fc946815ce9f95e7431ba31c6cb29dcd59e5c2559dad137d0b38cb763b02bb3",
+          "bytes": 15708088
+        },
+        {
+          "style": {
+            "style": "Italic",
+            "file_suffix": "Italic",
+            "latin_file": "CodeNewRoman-Italic.otf",
+            "cjk_file": "ResourceHanRoundedCN-Regular.ttf",
+            "weight_class": 400,
+            "bold": false,
+            "italic": true,
+            "synthesize_oblique": false
+          },
+          "output": "dist/InkRoundNF-Italic.ttf",
+          "sha256": "d462b54da91d71b0e68d832d5353af46ca4f919336d76c02a5f808d363f21ee4",
+          "bytes": 16391304
+        },
+        {
+          "style": {
+            "style": "Bold Italic",
+            "file_suffix": "BoldItalic",
+            "latin_file": "CodeNewRoman-Bold.otf",
+            "cjk_file": "ResourceHanRoundedCN-Bold.ttf",
+            "weight_class": 700,
+            "bold": true,
+            "italic": true,
+            "synthesize_oblique": true
+          },
+          "output": "dist/InkRoundNF-BoldItalic.ttf",
+          "sha256": "bffe4842aab0c06a76aae1d60e787bbb923fa997eb7917abe8fe306f1aba7787",
+          "bytes": 15714828
+        }
+      ],
+      "ttc_output": {
+        "faces": [
+          "Regular",
+          "Bold",
+          "Italic",
+          "Bold Italic"
+        ],
+        "output": "dist/InkRoundNF.ttc",
+        "sha256": "35582b33ad17a81eb40bd9bbf8a1ec2762eb31db27acd4a318cd5d9ac2b6b147",
+        "bytes": 32565536
+      },
+      "inputs": [
+        "CodeNewRoman-Bold.otf",
+        "CodeNewRoman-Italic.otf",
+        "CodeNewRoman-Regular.otf",
+        "ResourceHanRoundedCN-Bold.ttf",
+        "ResourceHanRoundedCN-Regular.ttf",
+        "NerdFontsSymbolsOnly.zip",
+        "nerd-glyphnames.json"
+      ]
     },
     {
-      "style": {
-        "style": "Bold",
-        "file_suffix": "Bold",
-        "latin_file": "CodeNewRoman-Bold.otf",
-        "cjk_file": "ResourceHanRoundedCN-Bold.ttf",
-        "weight_class": 700,
-        "bold": true,
-        "italic": false,
-        "synthesize_oblique": false
+      "family": "Clear Round NF",
+      "family_zh": "清圆体 NF",
+      "base": "Clear Round",
+      "coverage": {
+        "codepoints": 45439,
+        "resource_han": 3,
+        "wenyuan_han": 30665,
+        "wenyuan_weights": [
+          380,
+          570
+        ],
+        "wenyuan_source": "https://github.com/takushun-wu/WenYuanFonts/releases/download/v1.110/WenYuanRoundedSCVF.ttf",
+        "icons": 10053
       },
-      "output": "dist/HoltwoodRoundedNotes-Bold.ttf",
-      "sha256": "a307edf9aadd46737441c6108d99f0dfa6295c1e18aa3e958a7e6c8f8337521c",
-      "bytes": 13681548
-    },
-    {
-      "style": {
-        "style": "Italic",
-        "file_suffix": "Italic",
-        "latin_file": "CodeNewRoman-Italic.otf",
-        "cjk_file": "ResourceHanRoundedCN-Regular.ttf",
-        "weight_class": 400,
-        "bold": false,
-        "italic": true,
-        "synthesize_oblique": false
+      "outputs": [
+        {
+          "style": {
+            "style": "Regular",
+            "file_suffix": "Regular",
+            "latin_file": "CodeNewRoman-Regular.otf",
+            "cjk_file": "ResourceHanRoundedCN-Regular.ttf",
+            "weight_class": 400,
+            "bold": false,
+            "italic": false,
+            "synthesize_oblique": false
+          },
+          "output": "dist/ClearRoundNF-Regular.ttf",
+          "sha256": "a33c9a997c22805fdedc08dbcbc5b2b82a8a66d862983cb5e92745d74e24fd99",
+          "bytes": 20995168
+        },
+        {
+          "style": {
+            "style": "Bold",
+            "file_suffix": "Bold",
+            "latin_file": "CodeNewRoman-Bold.otf",
+            "cjk_file": "ResourceHanRoundedCN-Bold.ttf",
+            "weight_class": 700,
+            "bold": true,
+            "italic": false,
+            "synthesize_oblique": false
+          },
+          "output": "dist/ClearRoundNF-Bold.ttf",
+          "sha256": "41833b504c816e02f64fda779cb009d236a25be4e4fdb39844ed42ed89cc96a0",
+          "bytes": 20960068
+        },
+        {
+          "style": {
+            "style": "Italic",
+            "file_suffix": "Italic",
+            "latin_file": "CodeNewRoman-Italic.otf",
+            "cjk_file": "ResourceHanRoundedCN-Regular.ttf",
+            "weight_class": 400,
+            "bold": false,
+            "italic": true,
+            "synthesize_oblique": false
+          },
+          "output": "dist/ClearRoundNF-Italic.ttf",
+          "sha256": "fda407164e12281ee6ce7209a70dc1beceffc35a1a0fc9130395aa184cb7d49f",
+          "bytes": 21001020
+        },
+        {
+          "style": {
+            "style": "Bold Italic",
+            "file_suffix": "BoldItalic",
+            "latin_file": "CodeNewRoman-Bold.otf",
+            "cjk_file": "ResourceHanRoundedCN-Bold.ttf",
+            "weight_class": 700,
+            "bold": true,
+            "italic": true,
+            "synthesize_oblique": true
+          },
+          "output": "dist/ClearRoundNF-BoldItalic.ttf",
+          "sha256": "8b1eb8ab357eab44e4a80e289d42efae470bfbd24184d7ae4f4c33a2ebd8c543",
+          "bytes": 20966808
+        }
+      ],
+      "ttc_output": {
+        "faces": [
+          "Regular",
+          "Bold",
+          "Italic",
+          "Bold Italic"
+        ],
+        "output": "dist/ClearRoundNF.ttc",
+        "sha256": "1100a8eae35292e2cc151e22ff8b790bdc47de0be2d3162350d27fe7b0921016",
+        "bytes": 42509360
       },
-      "output": "dist/HoltwoodRoundedNotes-Italic.ttf",
-      "sha256": "42890e847e6076f54b2ae56c409eabf0f18644a8fff94ef482bec9185e3a3754",
-      "bytes": 14364696
-    },
-    {
-      "style": {
-        "style": "Bold Italic",
-        "file_suffix": "BoldItalic",
-        "latin_file": "CodeNewRoman-Bold.otf",
-        "cjk_file": "ResourceHanRoundedCN-Bold.ttf",
-        "weight_class": 700,
-        "bold": true,
-        "italic": true,
-        "synthesize_oblique": true
-      },
-      "output": "dist/HoltwoodRoundedNotes-BoldItalic.ttf",
-      "sha256": "b37a685fc6d8c42298e7d58fc881e8ec840c83036af21b601c78890032eced81",
-      "bytes": 13687936
+      "inputs": [
+        "CodeNewRoman-Bold.otf",
+        "CodeNewRoman-Italic.otf",
+        "CodeNewRoman-Regular.otf",
+        "ResourceHanRoundedCN-Bold.ttf",
+        "ResourceHanRoundedCN-Regular.ttf",
+        "WenYuanRoundedSCVF.ttf",
+        "NerdFontsSymbolsOnly.zip",
+        "nerd-glyphnames.json"
+      ]
     }
   ],
-  "ttc_output": {
-    "output": "dist/HoltwoodRoundedNotes.ttc",
-    "faces": [
-      "Regular",
-      "Bold",
-      "Italic",
-      "Bold Italic"
-    ],
-    "sha256": "659562033f19c728ddad7c96a55f801485cb916fa0a389800be03938745a341e",
-    "bytes": 28479964
-  },
-  "woff2_outputs": [
-    {
-      "style": "Regular",
-      "output": "dist/HoltwoodRoundedNotes-Regular.woff2",
-      "sha256": "2364a094822aa520715389b98006813becf1eed0f111c0803efce2ea781e9fc7",
-      "bytes": 4899756
-    },
-    {
-      "style": "Bold",
-      "output": "dist/HoltwoodRoundedNotes-Bold.woff2",
-      "sha256": "563937228d91a4229a6e6f3b2c296ada8c805c0842eccab926ebe095dfb36621",
-      "bytes": 4999664
-    },
-    {
-      "style": "Italic",
-      "output": "dist/HoltwoodRoundedNotes-Italic.woff2",
-      "sha256": "8e05e4523d0be978114b9200104cdc556cc340222cb51413e499bdc452d3eef8",
-      "bytes": 4904876
-    },
-    {
-      "style": "Bold Italic",
-      "output": "dist/HoltwoodRoundedNotes-BoldItalic.woff2",
-      "sha256": "38ac2ae4e195a58cdacd12e7d2329592a99e1bdfaaa137542625b199d071dd30",
-      "bytes": 5003328
-    }
-  ],
-  "css_output": {
-    "output": "dist/holtwood-rounded-notes.css",
-    "sha256": "ddbc197b94f0426d8aebabdcc3f8fd4dbcdeb0705de550c87c8a193cb367c643",
-    "bytes": 994
+  "nerd_fonts": {
+    "version": "3.5.1",
+    "sets": [
+      "cod",
+      "custom",
+      "dev",
+      "fa",
+      "md",
+      "oct",
+      "pl",
+      "ple",
+      "seti"
+    ]
   }
 }

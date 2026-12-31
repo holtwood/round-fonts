@@ -13,6 +13,8 @@ from pathlib import Path
 
 import py7zr
 
+from families import NF_ARCHIVE, NF_MAP, NF_VERSION, WENYUAN_FILE, WENYUAN_URL
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "sources"
 LICENSES = ROOT / "licenses"
@@ -54,6 +56,10 @@ RHR_FILES = {
 }
 
 LICENSE_FILES = {
+    "WenYuan-LICENSE.md": (
+        "https://raw.githubusercontent.com/takushun-wu/WenYuanFonts/v1.110/LICENSE.md",
+        "c149e69d2e578e94e3fb8dd96e0f687757fbd00a63603d0a8979ec49237cf8be",
+    ),
     "CodeNewRoman-license.txt": (
         f"{CNR_BASE}/license.txt",
         "bd5d5113498de3036d9d5c9c11d0f744cd79d31146f27ef6f7bcf8877acfdd94",
@@ -129,13 +135,23 @@ def main() -> int:
         download(url, SOURCES / filename, expected)
 
     extract_rhr_archive()
+    download(
+        WENYUAN_URL, SOURCES / WENYUAN_FILE,
+        "00d2089b6c51b8e0ed0fb237b1a525d0b42acd1513bbca2433e40d277f70a631",
+    )
 
+    download(
+        f"https://github.com/ryanoasis/nerd-fonts/releases/download/v{NF_VERSION}/{NF_ARCHIVE}",
+        SOURCES / NF_ARCHIVE,
+        "fdca3682534f6f65e1ccb2345b0362ccf67d9b8eca7c8025330946e93e2473bc",
+    )
+    download(
+        f"https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v{NF_VERSION}/glyphnames.json",
+        SOURCES / NF_MAP,
+        "d2fa6615a38eb527462cb71ff17aa44b1d6453d437ed263ab8d5b458393669e8",
+    )
     for filename, (url, expected) in LICENSE_FILES.items():
         download(url, LICENSES / filename, expected)
-
-    archive = SOURCES / "RHR-CN-0.990.7z"
-    if archive.exists():
-        archive.unlink()
 
     print("source fonts are ready")
     return 0

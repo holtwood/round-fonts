@@ -1,6 +1,6 @@
-Holtwood Rounded Notes uses a dual-license structure:
+Ink Round and Clear Round use a dual-license structure:
 
-1. The generated font software, including the Holtwood Rounded Notes TTF files,
+1. The generated font software, including TTF, TTC and WOFF2 files,
    is licensed under the SIL Open Font License 1.1.
    See licenses/OFL-1.1.txt.
 
@@ -10,5 +10,9 @@ Holtwood Rounded Notes uses a dual-license structure:
 
 Upstream attribution and license texts are preserved in the licenses/
 directory. In particular, Resource Han Rounded contains portions derived from
-Adobe Source Han Sans; the Reserved Font Name "Source" is not used by this
-derivative family.
+Adobe Source Han Sans; the Reserved Font Name "Source" is not used by either
+derivative family. Clear Round also uses WenYuan Rounded SC. See the
+upstream notices in licenses/WenYuan-LICENSE.md in Clear Round packages.
+
+The NF editions also include third-party icons. Their separate attribution
+and license texts are in licenses/nerd-fonts/ in the NF packages.

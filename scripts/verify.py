@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Structural verification for Holtwood Rounded Notes outputs."""
+"""Verify desktop and web families, their localized names and their desktop/web outputs."""
 
 from __future__ import annotations
 
 import re
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from fontTools.ttLib import TTCollection, TTFont
-from PIL import Image, ImageDraw, ImageFont
+from PIL import ImageFont
+
+from build_nf import SEPARATORS, icon_codepoints, private_use
+from families import CLEAR, FAMILIES, INK, NF_FAMILIES, Family, ideographs
+from notes import COMPACT_MATH, LIGATURES, SYMBOLS, VARIANTS
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-FAMILY_NAME = "Holtwood Rounded Notes"
-FAMILY_COMPACT = "HoltwoodRoundedNotes"
 EXPECTED_UPM = 1000
 EXPECTED_LATIN_WIDTH = 594
 
@@ -47,7 +50,7 @@ REQUIRED_TEXT = (
     "abcdefghijklmnopqrstuvwxyz"
     "0123456789"
     "的一是不了人我在有他这中大来上国个说们为子和你要然没呀好学着啊"
-    "中文圆体测试笔记软件思源"
+    "中文圆体测试笔记软件思源㋿令和"
     "，。；：？！、“”‘’（）《》〈〉【】…—·"
     "①②③❶❷→←×÷±■□●○♥♪"
 )
@@ -60,7 +63,7 @@ def advance(font: TTFont, char: str) -> int | None:
     return font["hmtx"].metrics[glyph][0]
 
 
-def verify_font_obj(font: TTFont, expected: dict[str, object]) -> list[str]:
+def verify_font_obj(font: TTFont, expected: dict[str, object], family: Family) -> list[str]:
     errors: list[str] = []
     style = str(expected["style"])
     suffix = str(expected["suffix"])
@@ -91,23 +94,35 @@ def verify_font_obj(font: TTFont, expected: dict[str, object]) -> list[str]:
     else:
         gsub = font["GSUB"].table
         features = sorted({record.FeatureTag for record in gsub.FeatureList.FeatureRecord})
-        if features != ["ccmp"]:
-            errors.append(f"unexpected GSUB features: {features}, expected ['ccmp']")
+        if features != ["calt", "ccmp", "dlig", *VARIANTS]:
+            errors.append(f"unexpected GSUB features: {features}, expected common and optional features")
         dash1 = cmap.get(0x2014)
         dash2 = cmap.get(0x2E3A)
         dash3 = cmap.get(0x2E3B)
-        found_ligs: set[tuple[str, tuple[str, ...], str]] = set()
+        found_ligs = {}
         for lookup in gsub.LookupList.Lookup:
+            if lookup.LookupType != 4:
+                continue
             for subtable in lookup.SubTable:
-                ligatures = getattr(subtable, "ligatures", None)
-                if not ligatures:
-                    continue
-                for first, lig_list in ligatures.items():
+                for first, lig_list in subtable.ligatures.items():
                     for lig in lig_list:
-                        found_ligs.add((first, tuple(lig.Component), lig.LigGlyph))
-        if (dash1, (dash1,), dash2) not in found_ligs:
+                        found_ligs[first, *lig.Component] = lig.LigGlyph
+        for text, target in LIGATURES.items():
+            sequence = tuple(cmap[ord(char)] for char in text)
+            name = found_ligs.get(sequence)
+            if name is None:
+                errors.append(f"Missing dlig for {text!r}")
+                continue
+            glyf = font["glyf"]
+            lig = glyf[name]
+            # The italic collection may contain a renamed copy of the symbol.
+            symbol = glyf[cmap[ord(target)]]
+            if (not lig.isComposite() or len(lig.components) != 1 or
+                    glyf[lig.components[0].glyphName].getCoordinates(glyf) != symbol.getCoordinates(glyf)):
+                errors.append(f"{text!r} should display {target}")
+        if found_ligs.get((dash1, dash1)) != dash2:
             errors.append("GSUB ccmp missing 2-em dash ligature for U+2014 + U+2014")
-        if (dash1, (dash1, dash1), dash3) not in found_ligs:
+        if found_ligs.get((dash1, dash1, dash1)) != dash3:
             errors.append("GSUB ccmp missing 3-em dash ligature for U+2014 x3")
 
     if "GDEF" not in font:
@@ -192,14 +207,32 @@ def verify_font_obj(font: TTFont, expected: dict[str, object]) -> list[str]:
     if len(font.getGlyphOrder()) >= 65535:
         errors.append("glyph count reaches the 65535 OpenType limit")
 
-    for cp in range(0xE000, 0xF8FF + 1):
-        if cp in cmap:
-            errors.append("Private Use Area icon mappings are present")
-            break
+    icons = {cp for cp in cmap if private_use(cp)}
+    if family.nerd:
+        if icons != icon_codepoints() or len(icons) != 10053:
+            errors.append(f"Unexpected Nerd Fonts coverage: {len(icons)} icons")
+        for cp in icons:
+            name = cmap[cp]
+            glyph = font["glyf"][name]
+            width = font["hmtx"][name][0]
+            if cp in SEPARATORS:
+                if (width, glyph.xMin, glyph.xMax, glyph.yMin, glyph.yMax) != (594, 0, 594, -251, 920):
+                    errors.append(f"Powerline U+{cp:04X} does not fill the line box")
+                    break
+            elif width != 1000 or not glyph.numberOfContours or glyph.xMin < 0 or glyph.xMax > width:
+                errors.append(f"Bad desktop icon U+{cp:04X}")
+                break
+    elif icons:
+        errors.append("Private Use Area icons are present in a standard family")
 
     missing = sorted({char for char in REQUIRED_TEXT if ord(char) not in cmap})
     if missing:
         errors.append("missing required characters: " + "".join(missing))
+
+    for char in SYMBOLS + "ₙ":
+        width = EXPECTED_LATIN_WIDTH if char == "ₙ" else 1000
+        if advance(font, char) != width or not font["glyf"][cmap[ord(char)]].numberOfContours:
+            errors.append(f"Missing, empty or mis-sized notebook symbol {char}")
 
     bad_ascii = []
     for cp in range(0x20, 0x7F):
@@ -223,6 +256,22 @@ def verify_font_obj(font: TTFont, expected: dict[str, object]) -> list[str]:
         if width != 1000:
             errors.append(f"{char} width is {width}, expected 1000")
 
+    space_widths = {
+        0x00A0: 594, 0x2000: 500, 0x2001: 1000, 0x2002: 500, 0x2003: 1000,
+        0x2004: 333, 0x2005: 250, 0x2006: 167, 0x2007: 594, 0x2008: 594,
+        0x2009: 200, 0x200A: 100, 0x200B: 0, 0x202F: 200, 0x205F: 222, 0x3000: 1000,
+    }
+    for cp, expected_width in space_widths.items():
+        width = advance(font, chr(cp))
+        if width != expected_width:
+            errors.append(f"U+{cp:04X} width is {width}, expected {expected_width}")
+
+    if all(ord(c) in cmap for c in "㋿令和"):
+        reiwa = font["glyf"][cmap[0x32FF]]
+        components = [cmap[ord(c)] for c in "令和"]
+        if not reiwa.isComposite() or [c.glyphName for c in reiwa.components] != components:
+            errors.append("U+32FF must combine 令 and 和 in order")
+
     expected_priority_widths = {
         "·": 1000,
         "…": 1000,
@@ -234,7 +283,7 @@ def verify_font_obj(font: TTFont, expected: dict[str, object]) -> list[str]:
         "―": 1000,
         "⸺": 2000,
         "⸻": 3000,
-        "\u2003": 1000,
+        "㋿": 1000,
         "×": 1000,
         "÷": 1000,
         "±": 1000,
@@ -270,15 +319,18 @@ def verify_font_obj(font: TTFont, expected: dict[str, object]) -> list[str]:
             f"U+2014 em-dash vertical bounds ({emdash_glyph.yMin}, {emdash_glyph.yMax}) are not CJK-centered"
         )
 
-    expected_full_name = FAMILY_NAME if style == "Regular" else f"{FAMILY_NAME} {style}"
-    if font["name"].getDebugName(1) != FAMILY_NAME:
-        errors.append(f"name ID 1 is {font['name'].getDebugName(1)!r}")
-    if font["name"].getDebugName(2) != style:
-        errors.append(f"name ID 2 is {font['name'].getDebugName(2)!r}")
-    if font["name"].getDebugName(4) != expected_full_name:
-        errors.append(f"name ID 4 is {font['name'].getDebugName(4)!r}, expected {expected_full_name!r}")
-    if font["name"].getDebugName(6) != f"{FAMILY_COMPACT}-{suffix}":
+    zh_style = {"Regular": "常规", "Bold": "粗体", "Italic": "斜体", "Bold Italic": "粗斜体"}[style]
+    for lang, name, subfamily in [(0x0409, family.name, style), (0x0804, family.chinese, zh_style)]:
+        full_name = name if style == "Regular" else f"{name} {subfamily}"
+        for name_id, value in [(1, name), (2, subfamily), (4, full_name)]:
+            record = font["name"].getName(name_id, 3, 1, lang)
+            if record is None or record.toUnicode() != value:
+                errors.append(f"name ID {name_id} language {lang:#06x} should be {value!r}")
+    if font["name"].getDebugName(6) != f"{family.compact}-{suffix}":
         errors.append(f"PostScript name is {font['name'].getDebugName(6)!r}")
+    expected_count = (35386 if family.wenyuan_weights else 32490) + (10053 if family.nerd else 0)
+    if len(cmap) != expected_count:
+        errors.append(f"{family.name} covers {len(cmap)} codepoints, expected {expected_count}")
     if font["name"].getDebugName(16) is not None or font["name"].getDebugName(17) is not None:
         errors.append("redundant name ID 16/17 present for RIBBI style")
     if any(record.platformID != 3 for record in font["name"].names):
@@ -378,11 +430,45 @@ def verify_font_obj(font: TTFont, expected: dict[str, object]) -> list[str]:
     return errors
 
 
-def verify_combining_mark_shaping(path: Path, index: int = 0) -> list[str]:
-    """Verify NFD combining diacritics attach with zero extra advance via HarfBuzz."""
+def verify_options(face: ImageFont.FreeTypeFont, reference: ImageFont.FreeTypeFont) -> list[str]:
+    errors = []
+    samples = {
+        "onum": "0123456789", "ss04": "frilj", "ss05": "frilj", "ss06": "frilj",
+        "ss07": "0", "ss08": "0", "subs": "0123456789n", "sups": "0123456789",
+    }
+    for tag, text in [*samples.items(), *(("dlig", seq) for seq in LIGATURES)]:
+        normal = bytes(face.getmask(text))
+        changed = bytes(face.getmask(text, features=[tag]))
+        if normal != bytes(face.getmask(text, features=["-" + tag])) or normal == changed:
+            errors.append(f"{tag} must change {text!r} only when enabled")
+        if abs(face.getlength(text) - face.getlength(text, features=[tag])) > 0.05:
+            errors.append(f"{tag} changed the advance of {text!r}")
+        if changed != bytes(reference.getmask(text, features=[tag])):
+            errors.append(f"{tag} differs from reference for {text!r}")
+    for tag in ("ss04", "ss05", "ss06"):
+        for combined in ("i̋", "j̄", "j̣", "f̄", "r̄"):
+            right = face.getbbox(combined, features=[tag])[2]
+            if right > face.getbbox(combined)[2] + 2:
+                errors.append(f"{tag} displaced a combining mark in {combined!r}")
+    for char in COMPACT_MATH:
+        if face.getlength(char) != face.size or face.getlength(char, features=["ss09"]) != face.getlength("+"):
+            errors.append(f"Unexpected normal or compact math advance for {char}")
+    for sample in ("1920×1080", "2×3÷6=1", "30±5℃"):
+        compact = bytes(face.getmask(sample, features=["ss09"]))
+        if compact == bytes(face.getmask(sample)) or compact != bytes(reference.getmask(sample, features=["ss09"])):
+            errors.append(f"Incorrect compact math in {sample!r}")
+    if bytes(face.getmask("0", features=["ss07"])) == bytes(face.getmask("0", features=["ss08"])):
+        errors.append("Plain and dotted zeros must differ")
+    for tag, target in (("sups", "⁰¹²³⁴⁵⁶⁷⁸⁹"), ("subs", "₀₁₂₃₄₅₆₇₈₉ₙ")):
+        if bytes(face.getmask(samples[tag], features=[tag])) != bytes(face.getmask(target)):
+            errors.append(f"{tag} does not match {target}")
+    return errors
+
+
+def verify_shaping(path: Path, reference_path: Path, index: int = 0) -> list[str]:
     errors: list[str] = []
-    pf = ImageFont.truetype(str(path), 32, index=index)
-    draw = ImageDraw.Draw(Image.new("RGB", (200, 80), "white"))
+    pf = ImageFont.truetype(str(path), 64, index=index)
+    errors.extend(verify_options(pf, ImageFont.truetype(str(reference_path), 64)))
     for base, combined in [
         ("e", "e\u0301"),
         ("q", "q\u0301"),
@@ -392,22 +478,61 @@ def verify_combining_mark_shaping(path: Path, index: int = 0) -> list[str]:
         ("x", "x\u0302\u0301"),
         ("k", "k\u0304\u0323"),
     ]:
-        w_base = draw.textlength(base, font=pf)
-        w_comb = draw.textlength(combined, font=pf)
+        w_base = pf.getlength(base)
+        w_comb = pf.getlength(combined)
         if abs(w_comb - w_base) > 0.5:
             errors.append(
                 f"NFD combining {combined!r} advance {w_comb:.1f}px differs from base {base!r} {w_base:.1f}px"
             )
+    # Equal advances alone cannot detect a retained dot or a wrong italic glyph.
+    for text, reference in [
+        ("don’t", "don\u02bct"),
+        ("O’Reilly", "O\u02bcReilly"),
+        ("l’été", "l\u02bcété"),
+        ("i\u030b", "ı\u030b"),
+        ("j\u0304", "ȷ\u0304"),
+        ("j\u0301", "ȷ\u0301"),
+        ("——", "⸺"),
+        ("———", "⸻"),
+    ]:
+        if (
+            pf.getlength(text) != pf.getlength(reference)
+            or pf.getbbox(text) != pf.getbbox(reference)
+            or bytes(pf.getmask(text)) != bytes(pf.getmask(reference))
+        ):
+            errors.append(f"{text!r} does not render like {reference!r}")
+
+    below = "j\u0323"
+    if bytes(pf.getmask(below)) != bytes(pf.getmask(below, features=["-ccmp"])):
+        errors.append("a below mark must leave the dot on j")
+
+    for text in ("‘中文’", "‘A’", "A’中", "中’A", "don’t"):
+        full_width = pf.getlength(text, features=["-calt"])
+        reduction = full_width - pf.getlength(text)
+        expected = pf.getlength("’") - pf.getlength("'") if text == "don’t" else 0
+        if abs(reduction - expected) > 0.05:
+            errors.append(f"unexpected apostrophe width adjustment in {text!r}: {reduction}px")
+
+    if not pf.getmask("㋿").getbbox():
+        errors.append("U+32FF renders blank")
+    for text, ems in [("。", 1), ("“《", 1.5), ("。”（", 2)]:
+        if pf.getlength(text, features=["chws"]) != pf.size * ems:
+            errors.append(f"incorrect chws spacing for {text!r}")
     return errors
 
 
-def verify_font(path: Path, expected: dict[str, object]) -> list[str]:
-    font = TTFont(path, lazy=True)
-    try:
-        errors = verify_font_obj(font, expected)
-    finally:
-        font.close()
-    errors.extend(verify_combining_mark_shaping(path))
+def verify_font(path: Path, expected: dict[str, object], family: Family) -> list[str]:
+    if not path.exists():
+        return ["missing file"]
+    with TTFont(path, lazy=True) as font:
+        errors = verify_font_obj(font, expected, family)
+        if path.suffix == ".woff2":
+            if font.flavor != "woff2":
+                errors.append(f"unexpected flavor {font.flavor!r}")
+            ttf = path.with_suffix(".ttf")
+            if ttf.exists() and path.stat().st_size >= ttf.stat().st_size * 0.45:
+                errors.append("WOFF2 size exceeds 45% of TTF size")
+    errors.extend(verify_shaping(path, path.with_suffix(".ttf")))
     return errors
 
 
@@ -437,7 +562,7 @@ def verify_bold_italic_slant(bold_path: Path, bold_italic_path: Path) -> list[st
     return errors
 
 
-def verify_ttc(ttc_path: Path, ttf_total_bytes: int) -> list[str]:
+def verify_ttc(ttc_path: Path, ttf_total_bytes: int, family: Family) -> list[str]:
     errors: list[str] = []
     if not ttc_path.exists():
         return [f"{ttc_path.relative_to(ROOT)} is missing"]
@@ -457,109 +582,99 @@ def verify_ttc(ttc_path: Path, ttf_total_bytes: int) -> list[str]:
 
         # Confirm shared binary table offsets for Regular/Italic (0, 2) and Bold/BoldItalic (1, 3).
         for idx_a, idx_b, label in [(0, 2, "Regular/Italic"), (1, 3, "Bold/BoldItalic")]:
-            for tag in ("glyf", "loca", "hmtx", "GSUB", "gasp", "meta"):
+            for tag in ("glyf", "loca", "hmtx", "gasp", "meta"):
                 off_a = collection.fonts[idx_a].reader.tables[tag].offset
                 off_b = collection.fonts[idx_b].reader.tables[tag].offset
                 if off_a != off_b:
                     errors.append(f"TTC {label} do not share {tag} table (offsets {off_a} vs {off_b})")
 
         for idx, (face, expected) in enumerate(zip(collection.fonts, STYLES)):
-            face_errors = verify_font_obj(face, expected)
-            face_errors.extend(verify_combining_mark_shaping(ttc_path, index=idx))
+            face_errors = verify_font_obj(face, expected, family)
+            reference = DIST / f"{family.compact}-{expected['suffix']}.ttf"
+            face_errors.extend(verify_shaping(ttc_path, reference, index=idx))
             errors.extend(f"face[{idx}] ({expected['style']}): {err}" for err in face_errors)
     finally:
         collection.close()
     return errors
 
 
+def verify_families() -> list[str]:
+    errors = []
+    # GSUB ligatures follow the Han repertoire and have family-specific IDs.
+    for style in STYLES:
+        suffix = style["suffix"]
+        with TTFont(DIST / f"{INK.compact}-{suffix}.ttf", lazy=True) as a, TTFont(
+            DIST / f"{CLEAR.compact}-{suffix}.ttf", lazy=True
+        ) as b:
+            left, right = a.getBestCmap(), b.getBestCmap()
+            if not left.keys() <= right.keys():
+                errors.append(f"{suffix}: Clear Round lost shared codepoints")
+                continue
+            extra = right.keys() - left.keys()
+            if extra != ideographs(extra):
+                errors.append(f"{suffix}: unexpected non-Han codepoints in Clear Round")
+            first, second = a["hmtx"], b["hmtx"]
+            if any(first[name][0] != second[right[cp]][0] for cp, name in left.items()):
+                errors.append(f"{suffix}: widths differ for shared codepoints")
+            errors.extend(verify_options(
+                ImageFont.truetype(str(DIST / f"{INK.compact}-{suffix}.ttf"), 64),
+                ImageFont.truetype(str(DIST / f"{CLEAR.compact}-{suffix}.ttf"), 64),
+            ))
+            for table in ("GPOS", "GDEF"):
+                if a.reader[table] != b.reader[table]:
+                    errors.append(f"{suffix}: {table} differs between families")
+        for base, nf in zip(FAMILIES, NF_FAMILIES):
+            with TTFont(DIST / f"{base.compact}-{suffix}.ttf", lazy=True) as a, TTFont(
+                DIST / f"{nf.compact}-{suffix}.ttf", lazy=True
+            ) as b:
+                source, patched = a.getBestCmap(), b.getBestCmap()
+                if {cp: name for cp, name in patched.items() if not private_use(cp)} != source:
+                    errors.append(f"{nf.name} {suffix}: changed base cmap")
+                if any(a["hmtx"][name] != b["hmtx"][name] for name in source.values()):
+                    errors.append(f"{nf.name} {suffix}: changed base metrics")
+                for tag in ("GSUB", "GPOS", "GDEF"):
+                    if a.reader[tag] != b.reader[tag]:
+                        errors.append(f"{nf.name} {suffix}: {tag} changed while adding icons")
+    return errors
+
+
 def main() -> int:
-    failed = False
-    ttf_paths: dict[str, Path] = {}
-    ttf_total_bytes = 0
-
-    for expected in STYLES:
-        suffix = str(expected["suffix"])
-        path = DIST / f"{FAMILY_COMPACT}-{suffix}.ttf"
-        ttf_paths[suffix] = path
-        if not path.exists():
-            print(f"FAIL {path.relative_to(ROOT)}: missing")
-            failed = True
-            continue
-        ttf_total_bytes += path.stat().st_size
-        errors = verify_font(path, expected)
-        if errors:
-            failed = True
-            print(f"FAIL {path.relative_to(ROOT)}")
-            for error in errors:
-                print(f"  - {error}")
-        else:
-            print(f"PASS {path.relative_to(ROOT)}")
-
-    if ttf_paths["Bold"].exists() and ttf_paths["BoldItalic"].exists():
-        slant_errors = verify_bold_italic_slant(ttf_paths["Bold"], ttf_paths["BoldItalic"])
-        if slant_errors:
-            failed = True
-            print("FAIL BoldItalic geometry check")
-            for error in slant_errors:
-                print(f"  - {error}")
-        else:
-            print("PASS BoldItalic slant/upright-CJK geometry")
-
-    ttc_path = DIST / f"{FAMILY_COMPACT}.ttc"
-    ttc_errors = verify_ttc(ttc_path, ttf_total_bytes)
-    if ttc_errors:
-        failed = True
-        print(f"FAIL {ttc_path.relative_to(ROOT)}")
-        for error in ttc_errors:
-            print(f"  - {error}")
-    else:
-        print(f"PASS {ttc_path.relative_to(ROOT)} ({ttc_path.stat().st_size:,} bytes)")
-
-    for expected in STYLES:
-        suffix = str(expected["suffix"])
-        woff2_path = DIST / f"{FAMILY_COMPACT}-{suffix}.woff2"
-        if not woff2_path.exists():
-            print(f"FAIL {woff2_path.relative_to(ROOT)}: missing")
-            failed = True
-            continue
-        font = TTFont(woff2_path)
-        try:
-            errors = []
-            if font.flavor != "woff2":
-                errors.append(f"unexpected flavor {font.flavor!r}")
-            ttf_size = ttf_paths[suffix].stat().st_size
-            woff2_size = woff2_path.stat().st_size
-            if woff2_size >= ttf_size * 0.45:
-                errors.append(f"woff2 size {woff2_size:,} not compressed (<45% of {ttf_size:,})")
-            errors.extend(verify_font_obj(font, expected))
-        finally:
-            font.close()
-        if errors:
-            failed = True
-            print(f"FAIL {woff2_path.relative_to(ROOT)}")
-            for error in errors:
-                print(f"  - {error}")
-        else:
-            print(f"PASS {woff2_path.relative_to(ROOT)} ({woff2_path.stat().st_size:,} bytes)")
-
-    css_path = DIST / "holtwood-rounded-notes.css"
-    if not css_path.exists():
-        print(f"FAIL {css_path.relative_to(ROOT)}: missing")
-        failed = True
-    else:
-        css_text = css_path.read_text(encoding="utf-8")
-        missing_refs = [
-            f"{FAMILY_COMPACT}-{s['suffix']}.woff2"
-            for s in STYLES
-            if f"{FAMILY_COMPACT}-{s['suffix']}.woff2" not in css_text
-        ]
-        if missing_refs:
-            failed = True
-            print(f"FAIL {css_path.relative_to(ROOT)}: missing refs {missing_refs}")
-        else:
-            print(f"PASS {css_path.relative_to(ROOT)}")
-
-    return 1 if failed else 0
+    results = {}
+    with ProcessPoolExecutor(max_workers=6) as pool:
+        jobs = {}
+        for family in (*FAMILIES, *NF_FAMILIES):
+            ttfs = {}
+            for expected in STYLES:
+                suffix = expected["suffix"]
+                path = DIST / f"{family.compact}-{suffix}.ttf"
+                ttfs[suffix] = path
+                jobs[path.name] = pool.submit(verify_font, path, expected, family)
+            if all(p.exists() for p in ttfs.values()):
+                results[f"{family.name} slant"] = verify_bold_italic_slant(ttfs["Bold"], ttfs["BoldItalic"])
+                ttc = DIST / f"{family.compact}.ttc"
+                total = sum(p.stat().st_size for p in ttfs.values())
+                jobs[ttc.name] = pool.submit(verify_ttc, ttc, total, family)
+            if family.nerd:
+                continue
+            css_path = DIST / family.css
+            css = css_path.read_text(encoding="utf-8") if css_path.exists() else ""
+            results[family.css] = []
+            if css.count(f'font-family: "{family.name}"') != len(STYLES):
+                results[family.css].append("missing or incorrect CSS font family")
+            for path, expected in zip(ttfs.values(), STYLES):
+                web = path.with_suffix(".woff2")
+                if web.name not in css:
+                    results[family.css].append(f"missing reference to {web.name}")
+                jobs[web.name] = pool.submit(verify_font, web, expected, family)
+        for name, job in jobs.items():
+            results[name] = job.result()
+            print(f"{'FAIL' if results[name] else 'PASS'} {name}", flush=True)
+    if not any(results.values()):
+        results["shared metrics and layout"] = verify_families()
+    for name, errors in results.items():
+        if name not in jobs or errors:
+            print(f"{'FAIL' if errors else 'PASS'} {name}", *errors, sep="\n  - ")
+    return int(any(results.values()))
 
 
 if __name__ == "__main__":

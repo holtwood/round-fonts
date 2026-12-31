@@ -3,82 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Holtwood Rounded Notes Preview</title>
+<title>墨圆体与清圆体 · 中英混排对照</title>
+<link rel="stylesheet" href="../dist/ink-round.css">
+<link rel="stylesheet" href="../dist/clear-round.css">
 <style>
-@font-face {
-  font-family: "Holtwood Rounded Notes";
-  src: url("../dist/HoltwoodRoundedNotes-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-}
-@font-face {
-  font-family: "Holtwood Rounded Notes";
-  src: url("../dist/HoltwoodRoundedNotes-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-}
-@font-face {
-  font-family: "Holtwood Rounded Notes";
-  src: url("../dist/HoltwoodRoundedNotes-Italic.ttf") format("truetype");
-  font-weight: 400;
-  font-style: italic;
-}
-@font-face {
-  font-family: "Holtwood Rounded Notes";
-  src: url("../dist/HoltwoodRoundedNotes-BoldItalic.ttf") format("truetype");
-  font-weight: 700;
-  font-style: italic;
-}
-:root { color-scheme: light; }
-body {
-  margin: 32px auto;
-  max-width: 1080px;
-  padding: 0 24px;
-  color: #17191f;
-  background: #f7f7f4;
-  font-family: "Holtwood Rounded Notes", sans-serif;
-  text-spacing-trim: normal;
-  font-feature-settings: "chws";
-}
-section {
-  margin: 0 0 24px;
-  padding: 22px 24px;
-  border: 1px solid #e2e2dc;
-  border-radius: 12px;
-  background: white;
-}
-h1 { font-size: 28px; margin: 0 0 20px; }
-h2 { font-size: 17px; margin: 0 0 12px; color: #666; }
-.sample { margin: 10px 0; font-size: 18px; line-height: normal; }
-.fixed-leading .sample { line-height: 1.5; }
-.small { font-size: 14px; }
-.large { font-size: 24px; }
-strong { font-weight: 700; }
-em { font-style: italic; }
-code { font-family: inherit; }
+* { box-sizing: border-box }
+body { margin: 0 auto; max-width: 1360px; padding: clamp(16px, 4vw, 48px); background: #f5f5f0; color: #1c302e; font: 16px/1.65 system-ui, sans-serif }
+h1, h2 { margin: 0; line-height: 1.35 }
+h1 { font-size: 30px }
+h2 { font-size: 24px; color: var(--accent) }
+header, .controls { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap }
+.controls { margin: 24px 0 8px }
+input { accent-color: #006c58; vertical-align: middle }
+.options { display: flex; gap: 12px 24px; flex-wrap: wrap; align-items: center; margin-top: 16px }
+select, button { font: inherit; color: inherit; border: 1px solid #bbc8c4; background: white; border-radius: 6px; padding: 3px 9px }
+button { cursor: pointer }
+output { display: inline-block; min-width: 4ch }
+textarea, article { background: white; border-radius: 12px; padding: 20px }
+textarea { display: block; width: 100%; border: 1px solid #bbc8c4; font: inherit; resize: vertical }
+main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 24px }
+article { font-size: var(--size, 18px); overflow-wrap: anywhere; font-feature-settings: var(--features, "chws"); font-synthesis: none; text-rendering: geometricPrecision }
+article header { padding-bottom: 16px; border-bottom: 1px solid #dce2da }
+.ink { font-family: "Ink Round", sans-serif; --accent: #324670 }
+.clear { font-family: "Clear Round", sans-serif; --accent: #006c58 }
+.sample { white-space: pre-wrap }
+small, #status { color: #516460; font-size: 15px }
+@media (max-width: 800px) { main { grid-template-columns: 1fr } }
 </style>
 </head>
 <body>
-<h1>Holtwood Rounded Notes Preview</h1>
-<section>
-<h2>line-height: normal</h2>
-<div class="sample">Holtwood Rounded Notes 0123456789 == != {}[]() illinois jilt</div>
-<div class="sample">中文圆体测试：笔记、摘录、待办与知识库。</div>
-<div class="sample">Mixed line: const note = "中英混排"; // cafe&#x0301; pi&#x0304;nyi&#x0304;n u&#x0308;&#x0301;</div>
-<div class="sample">标点测试：“中文引号” ‘单引号’ —— 破折号 …… 省略号 · 间隔号</div>
-<div class="sample">连续标点：“参考《排版规范》（第二版），详见【附录】。”（见《示例》）</div>
-<div class="sample">常用符号：①②③ ❶❷ → ← × ÷ ± ■ □ ● ○ ♥ ♪</div>
-<div class="sample"><del>删除线测试：中文与 English strikeout alignment</del></div>
-<div class="sample">普通正文穿插 <strong>加粗中文重点</strong> 与 <strong>Bold English 0123456789</strong> 行内对比。</div>
-<div class="sample"><strong>Bold 粗体：中文圆体测试 0123456789</strong></div>
-<div class="sample"><em>Italic 斜体：English italic with 中文正体</em></div>
-<div class="sample"><strong><em>Bold Italic 粗斜体：Bold italic Latin with 粗体中文正体</em></strong></div>
-</section>
-<section class="fixed-leading">
-<h2>line-height: 1.5</h2>
-<div class="sample small">14px：这是一条中英混排笔记测试，with English words and 0123456789。</div>
-<div class="sample">18px：这是一条中英混排笔记测试，with English words and 0123456789。</div>
-<div class="sample large">24px：这是一条中英混排笔记测试，with English words。</div>
-</section>
+<header><h1>墨圆体与清圆体</h1><span id="status" role="status">正在载入本地字体…</span></header>
+<div class="controls">
+  <label for="text">输入一段笔记，两栏同步预览</label>
+  <label>字号 <input type="range" id="size" min="12" max="42" value="18"> <output for="size">18px</output></label>
+</div>
+<textarea id="text" rows="2">整理 12 条阅读摘录，周五前确认缓存策略与 API 响应时间。
+[x] file-01 -> Review　[ ] 确认 0 与 O、1 与 l</textarea>
+<form class="options">
+  <label>数字 0 <select id="zero">
+    <option value="">斜线</option><option value="ss07">空心</option><option value="ss08">带点</option>
+  </select></label>
+  <label>字母变体 <select id="letters">
+    <option value="">默认</option><option>ss04</option><option>ss05</option><option>ss06</option>
+  </select></label>
+  <label><input type="checkbox" id="onum"> 旧式数字</label>
+  <label><input type="checkbox" id="dlig"> 笔记连字</label>
+  <label><input type="checkbox" id="ss09"> 紧凑数学符号</label>
+  <button type="reset">恢复默认字形</button>
+</form>
+<main>
+  <article class="ink"><header><h2>墨圆体　Ink Round</h2><small>资源圆体</small></header></article>
+  <article class="clear"><header><h2>清圆体　Clear Round</h2><small>文渊圆体</small></header></article>
+</main>
+<p><a href="desktop.png">查看 NF 桌面图标与紧凑数学符号对照</a></p>
+<template>
+  <p class="sample"></p>
+  <p><strong class="sample"></strong></p>
+  <p><em>Italic　中文直立，英文倾斜。</em><br><strong><em>Bold Italic　章节与重点</em></strong></p>
+  <p>“参考《排版规范》（第二版）。”<br>‘单引号’ —— 破折号 …… 省略号 · 间隔号</p>
+  <p>don’t　O’Reilly　l’été　i̋　j̄　3 kg　㍻ ㋿<br>①②③　❶❷　→ ← × ÷ ± ■ □ ● ○</p>
+  <p>0O 01 file / flag / join / filter　0123456789<br>[x] [ ] [X]　->  &lt;-  =>  &lt;=>  !=  >=  &lt;=</p>
+  <p>☐ ☑ ☒ ✔ ✗ ✘　↳ ↪ ↩ ➜　⚙ ✎ ✉ ✦ ✧<br>⌥ ⌃ ⌫ ⌦ ⇥ ↵　aₙ　H<span style="font-feature-settings:'subs'">2</span>O　x<span style="font-feature-settings:'sups'">2</span></p>
+  <p>1920×1080　2×3÷6=1　30±5℃</p>
+  <p><s>已完成 Review #128</s>　2026-12-31</p>
+</template>
+<script>
+const sample = document.querySelector('#text')
+const size = document.querySelector('#size')
+for (const article of document.querySelectorAll('article')) {
+  article.append(document.querySelector('template').content.cloneNode(true))
+}
+function updateText() {
+  for (const element of document.querySelectorAll('.sample')) element.textContent = sample.value
+}
+function updateSize() {
+  document.querySelector('output').value = size.value + 'px'
+  document.querySelector('main').style.setProperty('--size', size.value + 'px')
+}
+const options = document.querySelector('.options')
+function updateOptions() {
+  const tags = ['chws']
+  for (const field of options.querySelectorAll('select, input:checked')) {
+    const tag = field.type === 'checkbox' ? field.id : field.value
+    if (tag) tags.push(tag)
+  }
+  document.querySelector('main').style.setProperty('--features', tags.map(tag => '"' + tag + '"').join(', '))
+}
+options.addEventListener('change', updateOptions)
+options.addEventListener('reset', () => requestAnimationFrame(updateOptions))
+updateOptions()
+sample.addEventListener('input', updateText)
+size.addEventListener('input', updateSize)
+updateText()
+updateSize()
+const statusLine = document.querySelector('#status')
+const faces = [...document.fonts]
+Promise.all(faces.map(face => face.load())).then(() => {
+  statusLine.textContent = faces.length === 8 ? '两套字体 · 四种字型均已载入' : '请先在项目根目录运行 make build'
+}).catch(() => {
+  statusLine.textContent = '字体载入失败，请检查 dist 目录和浏览器的本地文件访问权限'
+})
+</script>
 </body>
 </html>

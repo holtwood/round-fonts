@@ -1,122 +1,157 @@
-# Holtwood Rounded Notes
+# 墨圆体与清圆体
 
-一款面向笔记软件的中英混排字体与可复现构建工具：英文使用 Code New Roman，中文使用 Resource Han Rounded CN，并保留接近系统字体 fallback 的自然宽度关系。
+两套面向笔记和长文的中英混排字体。可以同时安装，在同一篇笔记里切换。英文均采用 Code New Roman，汉字风格各有侧重。
 
-A personal composite notes font and reproducible build pipeline: Code New Roman for Latin text, Resource Han Rounded CN for CJK text, with natural fallback-like widths rather than a strict terminal grid.
+| 中文名称 | 英文名称 | 汉字底库 | 视觉特点 | 覆盖码位 |
+| --- | --- | --- | --- | ---: |
+| 墨圆体 | Ink Round | 资源圆体 | 加粗对比鲜明，适合强调标题和重点 | 32,490 |
+| 清圆体 | Clear Round | 文渊圆体 | 加粗较轻，样文中与英文的加粗幅度接近 | 35,386 |
 
-![Holtwood Rounded Notes preview](preview/holtwood-rounded-notes-preview.png)
+**[下载 v0.5.0](https://github.com/holtwood/holtwood-rounded-notes/releases/tag/v0.5.0)** · [安装与使用](docs/usage.md) · [开发笔记与验证记录](docs/v0.5.0.md)
 
-## 特点
+日常阅读和笔记优先下载普通版的 `desktop-ttc.zip`。需要文件、开发工具或 Git 图标时，选择名称带 NF 的桌面版。四个字体族可以同时安装。
+
+![墨圆体与清圆体的中英混排及加粗对照](preview/holtwood-rounded-notes-preview.png)
+
+[查看 12–24px 小字号对照](preview/holtwood-rounded-notes-small-sizes.png) · [本地交互预览](preview/index.html)（构建后用浏览器打开，可输入自己的笔记并调整字号）
+
+## NF 桌面版
+
+| 中文名称 | 英文名称 | 汉字底库 | 覆盖码位 |
+| --- | --- | --- | ---: |
+| 墨圆体 NF | Ink Round NF | 资源圆体 | 42,543 |
+| 清圆体 NF | Clear Round NF | 文渊圆体 | 45,439 |
+
+两套 NF 版分别增加 10,053 个私用区图标，选自 Nerd Fonts 3.5.1 的 9 组图标。原有字符的字形和字宽保持不变。图标在四个字型中保持直立，普通图标宽 1000，Powerline 分隔符宽 594。中英文宽度比仍为 1000∶594，依赖严格两格中文的终端可能出现错位。分享含私用区图标的笔记时，接收方需要兼容字体。
+
+![桌面图标、Powerline 分隔符和紧凑数学符号对照](preview/desktop.png)
+
+## 字形选项与笔记符号
+
+两套字体都保留默认斜线零、英文字宽和原有混排规则。打开[本地预览](preview/index.html)，用同一段文字切换字母、数字和连字选项。安装到系统后，具体可用的选项取决于应用是否提供 OpenType 设置。
+
+![数字零、英文字母、笔记连字和符号对照](preview/features.png)
+
+| 功能 | OpenType 标签 | 用法 |
+| --- | --- | --- |
+| 数字零 | `ss07`、`ss08` | 分别显示空心零、带点零，选其中一种 |
+| 字母变体 | `ss04`、`ss05`、`ss06` | 使用 Code New Roman 的三组替代字形，可对照 `file join fr &`，不同字型的覆盖略有区别 |
+| 紧凑数学符号 | `ss09` | 将 ×、÷、± 从中文全角换为与数字等宽的西文字形，可用于 1920×1080 和 30±5℃ |
+| 旧式数字 | `onum` | 让部分数字有升部或降部，可与零的样式组合 |
+| 上标与下标 | `sups`、`subs` | 只应用于要升降的数字或受支持的字母，例如 x² 和 H₂O |
+| 笔记连字 | `dlig` | 默认关闭。启用后保持原字符串及其总字宽 |
+
+`dlig` 支持 `->`、`<-`、`=>`、`<=>`、`!=`、`>=`、`<=`、`[ ]`、`[x]`、`[X]`。排版引擎需要把整个组合交给同一字体连续处理。在部分中英混排场景中，例如 `- [x] 事项`，方括号和英文字母可能分段，仍显示原字符。需要稳定显示任务框时可直接输入 `☐`、`☑`、`☒`。
+
+新增的 22 个 Unicode 字符不需要打开任何选项。
+
+- 任务与标记　☐ ☑ ☒ ✔ ✗ ✘ ⚙ ✎ ✉ ✦ ✧
+- 层级与键盘　↳ ↪ ↩ ➜ ⌥ ⌃ ⌫ ⌦ ⇥ ↵
+- 数学下标　ₙ
+
+网页中可将选项限制在需要的区域，避免连字干扰编辑。以下示例保留中文标点压缩。
+
+```css
+.notes { font-family: "Ink Round", sans-serif; font-feature-settings: "chws", "ss08", "ss05"; }
+.notes .shortcuts { font-feature-settings: "chws", "ss08", "ss05", "dlig"; }
+.notes .exponent { font-feature-settings: "sups"; }
+.notes .index { font-feature-settings: "subs"; }
+```
+
+将字体族改为 `"Clear Round"` 即可在清圆体中使用相同选项。
+
+## 选择与安装
+
+在 [GitHub Releases](../../releases) 下载所需压缩包。每包都附有使用指南和许可证。同一字体族的桌面安装请选择 TTC 或 TTF 其中一种。
+
+| 格式 | 墨圆体 | 清圆体 |
+| --- | --- | --- |
+| 桌面 TTC，单文件含四个字型 | `InkRound-v0.5.0-desktop-ttc.zip` | `ClearRound-v0.5.0-desktop-ttc.zip` |
+| 独立 TTF，适合仅支持 TTF 的软件 | `InkRound-v0.5.0-ttf.zip` | `ClearRound-v0.5.0-ttf.zip` |
+| 网页或多端同步，四个 WOFF2 和一份 CSS | `InkRound-v0.5.0-woff2.zip` | `ClearRound-v0.5.0-woff2.zip` |
+| 网页按需加载，六个 WOFF2 和一份 CSS | `InkRound-v0.5.0-web-split.zip` | `ClearRound-v0.5.0-web-split.zip` |
+| NF 桌面 TTC | `InkRoundNF-v0.5.0-desktop-ttc.zip` | `ClearRoundNF-v0.5.0-desktop-ttc.zip` |
+| NF 独立 TTF | `InkRoundNF-v0.5.0-ttf.zip` | `ClearRoundNF-v0.5.0-ttf.zip` |
+
+- Windows 解压后右键单击所选字体的 TTC 或 TTF，选择“安装”。
+- macOS 双击字体文件，通过字体册安装。
+- Linux 可将选中的桌面字体复制到 `~/.local/share/fonts/`，再运行 `fc-cache -f`。
+
+重启笔记软件后，按应用的显示语言选择 **墨圆体 / Ink Round** 或 **清圆体 / Clear Round**，图标版名称末尾另有 **NF**。旧字体族 `Holtwood Rounded Notes` 和 `Holtwood Notes Trial` 可以保留。已经指定旧字体名的笔记或 CSS 需要手动切换到新名称。
+
+### 在笔记软件中使用
+
+- Trilium 在 `Options → Appearance → Fonts` 启用 “Use different fonts”，设置 Document text。导入 TTF 时，可在字体预览中启用 “In font picker”。
+- UpNote 在 `Settings → Editor → Font` 中选择字体。
+- 思源笔记在 `设置 → 编辑器 → 字体` 中选择字体。多端同步时可把 WOFF2 和对应的 `ink-round.css` 或 `clear-round.css` 放在同一目录，在 CSS 片段中导入样式表。CSS 字体族名使用 `"Ink Round"` 或 `"Clear Round"`。
+
+## 字形与字重
+
+墨圆体采用资源圆体 CN v0.990 的 Regular 和 Bold。清圆体使用文渊圆体 SC v1.110 的 30,665 个统一汉字，源字体的 `wght` 坐标分别为 380 和 570。系统对两套字体均按常规 400 和粗体 700 匹配，斜体中的汉字保持直立。
+
+两套字体共用英文、标点、行距和共有字符的字宽。清圆体保留资源圆体的 3 个补充汉字（`U+2420E`、`U+2967F`、`U+2D544`），比墨圆体多覆盖 2,896 个汉字。遇到这些字时，系统字体回退可能影响换行。
+
+上方对照图来自两套实际 TTC。在每个字号下，分别测量四组中文和四组英文样文。每组用粗体灰度蒙版像素总和除以常规体的像素总和，再减一，表中给出增幅的中位数。该数值反映同一字体加粗前后的变化。不同屏幕和渲染引擎上的效果可能不同。
+
+## 共用混排特性
 
 - 单一字体文件内同时包含英文和中文，适合只能选择一个字体的笔记软件。
 - 拉丁字母、数字和 ASCII 符号来自 Code New Roman。
-- 汉字、中文标点和全角字符来自 Resource Han Rounded CN。
+- 中文标点和全角符号来自 Resource Han Rounded CN。
 - 不强制中英 `2:1` 宽度，保留自然 fallback 比例。
-- 不包含 Nerd Font 图标。
-- 提供完整的 **Regular、Bold、Italic、Bold Italic** 四字型，同时发布桌面合并版 `.ttc`、独立 `.ttf` 和 Web 同步版 `.woff2`。
-- Italic 与 Bold Italic 中英文为斜体（`-11°`），中文保持正体，避免 `***粗斜体***` 时中文被强制拉斜。
+- 提供完整的 **Regular、Bold、Italic、Bold Italic** 四字型，桌面版可选合并 `.ttc` 或独立 `.ttf`，普通版另有网页 `.woff2`。
+- Italic 与 Bold Italic 的英文为斜体（`-11°`），中文保持正体，避免 `***粗斜体***` 时中文被强制拉斜。
 - 中文常用的 `——`（支持无缝 2-em / 3-em 连字）、`……`、弯引号、间隔号以及 `①–⑳`、`→←`、`×÷±`、`■□●○` 等高频符号优先使用中文侧字形。
 - 拉丁字形做了 `1.08×` 光学放大，使中英视觉高度与粗细更协调。
-- 支持标准 OpenType `chws` / `halt` 连续中文标点压缩（现代 Chromium / Electron / Safari 默认生效，不改变独立标点全角宽度）。
-
-## 下载
-
-编译好的字体不直接提交在 git 仓库中，请从 [GitHub Releases](../../releases) 下载：
-
-- **桌面端推荐（单文件四字型，共享汉字表约 28MB）**：`HoltwoodRoundedNotes-v0.2.1-desktop-ttc.zip`（内含 `HoltwoodRoundedNotes.ttc`）
-- **独立 TTF（适用于仅识别 `.ttf` 的软件）**：`HoltwoodRoundedNotes-v0.2.1-ttf.zip`（4 个独立 `.ttf`，单个约 14MB）
-- **Web / 多端同步推荐（压缩率约 34%，单个约 4.9MB）**：`HoltwoodRoundedNotes-v0.2.1-woff2.zip`（4 个 `.woff2` + 开箱即用的 `holtwood-rounded-notes.css`）
-- **校验和**：`SHA256SUMS.txt`
-
-> 升级提示：从旧版本升级（尤其从独立 `.ttf` 切换到 `.ttc`）时，请先关闭笔记软件并卸载旧版，再安装新版。
-
-## 安装
-
-### Windows
-
-1. 推荐下载并解压 `desktop-ttc.zip`（单文件 `HoltwoodRoundedNotes.ttc`），或下载 `ttf.zip` 解压得到 4 个 `.ttf`。
-2. 选中字体文件，右键选择“安装”或“为所有用户安装”。
-3. 重启笔记软件。
-
-### macOS
-
-双击 `HoltwoodRoundedNotes.ttc`（或 4 个 `.ttf`），通过 Font Book 安装，然后重启笔记软件。
-
-### Linux
-
-```bash
-mkdir -p ~/.local/share/fonts/holtwood-rounded-notes
-cp HoltwoodRoundedNotes.ttc ~/.local/share/fonts/holtwood-rounded-notes/
-fc-cache -f
-```
-
-## 在笔记软件中使用
-
-安装系统字体后，选择字体族：
-
-```text
-Holtwood Rounded Notes
-```
-
-### Trilium
-
-桌面端进入：
-
-```text
-Options → Appearance → Fonts
-```
-
-启用 “Use different fonts”，把 Document text 设置为 `Holtwood Rounded Notes`。也可以按需设置 Interface text、Note tree 和 Monospace text。
-
-服务器端或需要同步字体文件时，也可以把 TTF 作为字体文件导入 Trilium，并在字体预览中启用 “In font picker”。
-
-### UpNote
-
-桌面端进入：
-
-```text
-Settings → Editor → Font
-```
-
-选择 `Holtwood Rounded Notes`。如果没有出现，重启应用并确认 UpNote 是支持系统自定义字体的版本。
-
-### 思源笔记
-
-Windows 桌面端进入：
-
-```text
-设置 → 编辑器 → 字体
-```
-
-选择 `Holtwood Rounded Notes`。
-
-如果需要在多端同步字体，推荐下载 `woff2.zip`，把 4 个 `.woff2` 和附带的 `holtwood-rounded-notes.css` 放到思源工作空间的 `data/plugins/fonts/`（总大小不到 20MB，比 4 个 TTF 节省约 65%），再用 CSS 代码片段导入。
+- 支持 OpenType `chws` 连续中文标点压缩，独立标点仍保持全角。需要统一压缩时可单独启用 `halt`，两者不应同时开启。
+- 启用 `calt` 时，非全角拉丁字母之间的 `’` 使用西文撇号字形，如 `don’t`、`O’Reilly`、`l’été`。中文引号和单独的 `’` 保持全角。若应用关闭上下文替换，词内也会显示全角字形。
+- `i`、`j` 紧接上方组合音标（Unicode 组合类别 230）时使用无点字形，如 `i̋`、`j̄`。下方音标不触发此规则。
+- 细空格 `U+2009` 和窄不换行空格 `U+202F` 宽 0.2em，发丝空格 `U+200A` 宽 0.1em，零宽空格 `U+200B` 宽度为 0。普通空格与数字仍等宽。
+- 用同字重的“令”和“和”左右合成 `㋿`（U+32FF），补齐上游字体中的空白字形。
 
 ## 自行构建
 
-依赖：
-
-- Python 3.11+
-- [uv](https://docs.astral.sh/uv/)
-- GNU Make（Windows 可使用 WSL）
-
-构建与验证：
+安装 Python 3.11+、[uv](https://docs.astral.sh/uv/) 和 GNU Make 后，在仓库根目录运行以下命令。Windows 可使用 WSL。
 
 ```bash
-git clone https://github.com/holtwood/holtwood-rounded-notes.git
-cd holtwood-rounded-notes
 uv sync
 make build
-make check
 make package
 ```
 
-说明：
+- `make build` 下载并校验固定版本的上游字体，生成两套普通版和两套 NF 版、网页样式表与 `dist/build-manifest.json`。
+- `make check` 检查中英文名称、字符覆盖、字宽、表结构、字型匹配和实际排版，并重新生成混排、桌面图标、字形选项和小字号预览图。
+- `make package` 包含 `make check` 与 `make web-split`，按字体族和格式打出十二个独立压缩包，生成 `dist/SHA256SUMS.txt`。可运行 `(cd dist && sha256sum -c SHA256SUMS.txt)` 校验本地构建产物。
+- 上游字体与生成的字体二进制文件不入库。字体族名称与文渊圆体字重在 [scripts/families.py](scripts/families.py) 中定义。
 
-- `make build` 会下载固定版本的上游字体并校验 SHA-256。
-- `make check` 会验证 cmap、宽度、表结构、样式元数据，并生成预览图。
-- `make package` 会生成 release zip 和 `SHA256SUMS.txt`。
-- 上游源字体和生成的 TTF 不会提交到仓库；发布时以 GitHub Release 资产分发。
+## 平台验证与渲染选项
+
+### Windows 字体识别
+
+将四套 TTC 解压到同一个独立目录，在 Windows 的 PowerShell 7 中运行以下命令，将目录参数改为实际路径。脚本用 WPF 读取四套字体的中英文名称，排除系统模拟的样式，检查各族的四个字型、代表字符的轮廓与 NF 图标覆盖。无需全局安装。
+
+```powershell
+./scripts/verify_windows.ps1 -FontDirectory C:\Fonts\Round
+```
+
+### 网页按需加载
+
+运行 `make web-split`，在 `dist/web-split/` 生成普通版的拆分文件，在 `dist/` 生成对应的压缩包。解压后让六个 WOFF2 与 CSS 同目录，页面只引入该字体族的拆分样式表。字体族名称以及可选样式的用法与完整包一致。
+
+每套保留四个小文件，包含英文、标点、组合音标、符号和连字。统一汉字按常规和粗体分别存放，英文斜体与正体共用同一份直立汉字。CSS 使用 `unicode-range` 选择文件。下表按全部四个字型同时使用时的 WOFF2 总字节数计算，1 MB 为 1,000,000 字节。
+
+| 字体 | 完整包 | 拆分包 | 节省 |
+| --- | ---: | ---: | ---: |
+| 墨圆体 | 19.84 MB | 10.58 MB | 46.7% |
+| 清圆体 | 26.61 MB | 13.85 MB | 48.0% |
+
+若正文只用常规体和粗体，拆分的体积优势会缩小。Chromium 默认渲染下，两种格式可能出现小字号灰度和行宽差异。预览页对正文设置了 `text-rendering: geometricPrecision`，在测试样文中两种格式的行宽与位置一致。需要固定换行、单文件导入或应用无法加载 `unicode-range` 时优先使用完整包。
+
+### 低 DPI 的自动 Hinting
+
+运行 `make hint-preview`，通过 uv 临时使用 `ttfautohint-py==0.6.1` 处理两套常规体，在 12、13、14、16px 下生成 [FreeType 对照图](preview/hinting.png)。临时字体在实验结束后删除，无需安装。
+
+这次配置只在 24px 及以下启用 Hinting。墨圆体常规 TTF 从 14.38 MB 增至 22.50 MB，清圆体从 18.99 MB 增至 29.00 MB。12px 时 `☐☑☒✗✘` 的灰度蒙版像素总和下降约 19%。v0.5.0 默认不嵌入 Hinting 指令。实际可读性还取决于字号、缩放和应用的渲染引擎，低 DPI 环境可用上面的命令单独对照。
 
 ## 设计参数
 
@@ -133,43 +168,49 @@ make package
 | Windows 裁切边界 | usWinAscent 1160, usWinDescent 340 |
 | 删除线位置 | y = 320 |
 | 渲染平滑 | `gasp` v1 (`0xFFFF -> 0x000A`，灰度 + ClearType 对称平滑) |
-| OpenType 特性 | `GSUB ccmp`（`——` / `———` 无缝破折号）；`GPOS chws` / `halt`（连续标点压缩）、`mark` / `mkmk`（组合变音符号定位） |
+| 可选字形 | `ss04–ss09`、`onum`、`sups`、`subs`、`dlig` |
+| 共用排版 | `GSUB calt`（词内撇号）、`ccmp`（无缝破折号、组合音标去点），`GPOS chws` / `halt`（标点压缩）、`mark` / `mkmk`（组合变音符号定位） |
 | 脚本覆盖声明 | `meta.dlng = Latn, Hans`；`meta.slng = Latn, Hans, Hant, Jpan` |
-| 字体版本 | 0.2.1（`head.fontRevision = 0.201`） |
+| 字体版本 | 0.5.0（`head.fontRevision = 0.500`） |
 
 `——`、`……`、`·`、弯引号、`U+2003` 全角空格，以及带圈数字（`①–⑳`、`❶–❿`）、箭头（`←↑→↓↔↕`）、常用几何/算术符号等重叠码位优先使用 Resource Han Rounded；制表符与方块字符保留在 Code New Roman 侧以贴合代码块对齐。详细规则见 `scripts/build.py`。
 
 ## 当前边界
 
-v0.2.1 已具备四字型、光学比例、破折号连字、`chws` 连续标点压缩、`mark/mkmk` 组合音标定位以及 TTC / WOFF2 分发格式，仍保留以下范围边界：
-
-- 不包含 Nerd Font 图标。
 - Bold Italic 英文由 `CodeNewRoman-Bold` 程控斜切 `-11°` 合成（制表符与中文保持正体）。
 - 不做严格终端等宽网格。
 - 不做竖排 OpenType 特性。
 - 当前为 unhinted 版本（已配置 `gasp` 对称平滑）；低 DPI 小字号表现仍可按需单独调优。
-- 除 `GSUB ccmp` 与 `GPOS chws` / `halt` / `mark` / `mkmk` 外，竖排度量和其他高级特性尚未合并。
+- 仅合并设计参数表中列出的 OpenType 排版特性。
 
 ## 项目结构
 
 ```text
 scripts/download_sources.py   # 下载并校验上游字体
 scripts/build.py              # 合并、裁剪、重建字体
-scripts/verify.py             # 结构与宽度验证
-scripts/render_preview.py     # PNG/HTML 预览
+scripts/build_nf.py           # 桌面 NF 图标和字型构建
+scripts/families.py           # 字体族、字重及上游版本
+scripts/notes.py              # 笔记符号、可选字形与音标定位
+scripts/verify.py             # 结构、字宽与渲染验证
+scripts/render_preview.py     # 双栏 PNG 预览
+scripts/verify_windows.ps1    # Windows WPF 识别检查
+scripts/split_web.py          # 网页字体拆分和验证
+scripts/hint_preview.py       # 自动 Hinting 对照实验
 scripts/package_release.py    # release zip 与校验和
 licenses/                     # 本项目与上游许可证文本
 preview/                      # 预览图与本地 HTML 预览
-dist/                         # 生成的字体与发布包（不入库）
+dist/                         # 构建清单、生成的字体与发布包
 sources/                      # 上游字体缓存（不入库）
 ```
 
 ## 许可证与 attribution
 
-- Holtwood Rounded Notes 字体软件使用 [SIL Open Font License 1.1](licenses/OFL-1.1.txt)。
+- 墨圆体和清圆体的字体软件使用 [SIL Open Font License 1.1](licenses/OFL-1.1.txt)。
 - 本项目的原创构建脚本和文档使用 [MIT License](licenses/MIT.txt)。
 - 英文部分来自 Sam Radian 的 Code New Roman；上游链接按许可证要求保留：`http://fb.com/Code.New.Roman`。
-- 中文部分来自 Cyano Hao 的 Resource Han Rounded CN，其中包含 Adobe Source Han Sans 的衍生内容。
+- 两套字体均使用 Cyano Hao 的 [Resource Han Rounded CN](https://github.com/CyanoHao/Resource-Han-Rounded)，其中包含 Adobe Source Han Sans 的衍生内容。
+- 清圆体还使用 Takushun Wu 及相关贡献者的[文渊圆体](https://github.com/takushun-wu/WenYuanFonts/releases/tag/v1.110)，详见[版权与许可证](licenses/WenYuan-LICENSE.md)。
+- NF 图标选自 [Nerd Fonts 3.5.1](https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.5.1)，图标各自的来源、修改及许可见[图标说明](licenses/nerd-fonts/NOTICE.md)。
 - 本字体不使用 Adobe 的 Reserved Font Name `Source`。
 - 完整 attribution 见 [licenses/NOTICE.txt](licenses/NOTICE.txt)。
 

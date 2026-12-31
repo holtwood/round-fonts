@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Package generated fonts and license notices as a release zip."""
+"""Package generated fonts and license notices for each family and format."""
 
 from __future__ import annotations
 
@@ -10,10 +10,11 @@ import sys
 import zipfile
 from pathlib import Path
 
+from families import FAMILIES, NF_FAMILIES
+
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 LICENSES = ROOT / "licenses"
-FAMILY_COMPACT = "HoltwoodRoundedNotes"
 STYLES = ["Regular", "Bold", "Italic", "BoldItalic"]
 FIXED_ZIP_DATE = (2026, 1, 1, 0, 0, 0)
 
@@ -42,9 +43,10 @@ def write_archive(
         for item in payloads:
             add_file(archive, item, item.name)
         add_file(archive, ROOT / "LICENSE", "LICENSE")
+        add_file(archive, ROOT / "docs" / "usage.md", "USAGE.md")
         for license_file in license_files:
-            add_file(archive, license_file, f"licenses/{license_file.name}")
-        add_file(archive, manifest_path, "build-manifest.json")
+            add_file(archive, license_file, str(license_file.relative_to(ROOT)))
+        add_file(archive, manifest_path, manifest_path.name)
 
 
 def main() -> int:
@@ -54,43 +56,41 @@ def main() -> int:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     version = manifest["version"]
 
-    ttfs = [DIST / f"{FAMILY_COMPACT}-{style}.ttf" for style in STYLES]
-    ttc = DIST / f"{FAMILY_COMPACT}.ttc"
-    woff2s = [DIST / f"{FAMILY_COMPACT}-{style}.woff2" for style in STYLES]
-    css = DIST / "holtwood-rounded-notes.css"
-    license_files = sorted(LICENSES.glob("*.txt"))
-
-    required = ttfs + [ttc] + woff2s + [css]
-    missing = [str(path.relative_to(ROOT)) for path in required if not path.exists()]
-    if missing:
-        raise RuntimeError("missing font outputs: " + ", ".join(missing))
-    if not license_files:
-        raise RuntimeError("no license text files found")
-
-    # Remove stale zip archives from older versions before packaging.
-    for old_zip in DIST.glob(f"{FAMILY_COMPACT}-v*.zip"):
-        old_zip.unlink()
-
-    ttc_zip = DIST / f"{FAMILY_COMPACT}-v{version}-desktop-ttc.zip"
-    ttf_zip = DIST / f"{FAMILY_COMPACT}-v{version}-ttf.zip"
-    woff2_zip = DIST / f"{FAMILY_COMPACT}-v{version}-woff2.zip"
-
-    write_archive(ttc_zip, [ttc], license_files, manifest_path)
-    write_archive(ttf_zip, ttfs, license_files, manifest_path)
-    write_archive(woff2_zip, woff2s + [css], license_files, manifest_path)
+    records = {entry["family"]: entry for entry in manifest["families"] + manifest["nf_families"]}
+    checksum_targets = []
+    for family in (*FAMILIES, *NF_FAMILIES):
+        record = records[family.name]
+        outputs = record["outputs"] + [record["ttc_output"]]
+        payloads = {
+            "desktop-ttc": [DIST / f"{family.compact}.ttc"],
+            "ttf": [DIST / f"{family.compact}-{style}.ttf" for style in STYLES],
+        }
+        license_files = sorted(LICENSES.glob("*.txt"))
+        if family.wenyuan_weights:
+            license_files.append(LICENSES / "WenYuan-LICENSE.md")
+        if family.nerd:
+            license_files.extend(sorted((LICENSES / "nerd-fonts").iterdir()))
+        else:
+            outputs.extend(record["woff2_outputs"] + [record["css_output"]])
+            payloads["woff2"] = [DIST / f"{family.compact}-{s}.woff2" for s in STYLES] + [DIST / family.css]
+            split = DIST / f"{family.compact}-v{version}-web-split.zip"
+            checksum_targets.append(split)
+        hashes = {ROOT / item["output"]: item["sha256"] for item in outputs}
+        for kind, files in payloads.items():
+            for path in files:
+                if sha256(path) != hashes[path]:
+                    raise RuntimeError(f"{path.name} differs from build-manifest.json")
+            archive = DIST / f"{family.compact}-v{version}-{kind}.zip"
+            write_archive(archive, files, license_files, manifest_path)
+            checksum_targets.append(archive)
+            print(f"wrote {archive.relative_to(ROOT)}")
 
     checksums_path = DIST / "SHA256SUMS.txt"
-    checksum_targets = sorted(
-        ttfs + [ttc] + woff2s + [css, ttc_zip, ttf_zip, woff2_zip],
-        key=lambda path: path.name,
-    )
     checksums_path.write_text(
-        "".join(f"{sha256(path)}  {path.name}\n" for path in checksum_targets),
+        "".join(f"{sha256(path)}  {path.relative_to(DIST)}\n" for path in sorted(checksum_targets)),
         encoding="utf-8",
     )
-
-    for path in (ttc_zip, ttf_zip, woff2_zip, checksums_path):
-        print(f"wrote {path.relative_to(ROOT)}")
+    print(f"wrote {checksums_path.relative_to(ROOT)}")
     return 0
 
 

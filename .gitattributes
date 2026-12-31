@@ -6,3 +6,5 @@
 *.7z binary
 *.zip binary
 licenses/CodeNewRoman-license.txt binary
+licenses/WenYuan-LICENSE.md binary
+licenses/nerd-fonts/*.txt -diff -text

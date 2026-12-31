@@ -1,221 +1,181 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Render a local PNG and HTML preview for the generated fonts."""
-
-from __future__ import annotations
+"""Render side-by-side specimens from the two desktop collections."""
 
 from pathlib import Path
+from statistics import median
 
 from PIL import Image, ImageDraw, ImageFont
+
+from families import CLEAR, FAMILIES, INK, NF_FAMILIES, Family
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 PREVIEW = ROOT / "preview"
-FAMILY_COMPACT = "HoltwoodRoundedNotes"
-
-SAMPLES = [
-    "Holtwood Rounded Notes 0123456789 == != {}[]() illinois jilt",
-    "中文圆体测试：笔记、摘录、待办与知识库。",
-    "Mixed line: const note = \"中英混排\"; // cafe\u0301 pi\u0304nyi\u0304n u\u0308\u0301",
-    "标点测试：“中文引号” ‘单引号’ —— 破折号 …… 省略号 · 间隔号",
-    "连续标点：“参考《排版规范》（第二版），详见【附录】。”（见《示例》）",
-    "常用符号：①②③ ❶❷ → ← × ÷ ± ■ □ ● ○ ♥ ♪",
-    "Markdown: | 中文列 | English column | 备注 |",
-]
-
-PREVIEW_FEATURES = ["chws"]
-
-HTML = """<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Holtwood Rounded Notes Preview</title>
-<style>
-@font-face {
-  font-family: "Holtwood Rounded Notes";
-  src: url("../dist/HoltwoodRoundedNotes-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-}
-@font-face {
-  font-family: "Holtwood Rounded Notes";
-  src: url("../dist/HoltwoodRoundedNotes-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-}
-@font-face {
-  font-family: "Holtwood Rounded Notes";
-  src: url("../dist/HoltwoodRoundedNotes-Italic.ttf") format("truetype");
-  font-weight: 400;
-  font-style: italic;
-}
-@font-face {
-  font-family: "Holtwood Rounded Notes";
-  src: url("../dist/HoltwoodRoundedNotes-BoldItalic.ttf") format("truetype");
-  font-weight: 700;
-  font-style: italic;
-}
-:root { color-scheme: light; }
-body {
-  margin: 32px auto;
-  max-width: 1080px;
-  padding: 0 24px;
-  color: #17191f;
-  background: #f7f7f4;
-  font-family: "Holtwood Rounded Notes", sans-serif;
-  text-spacing-trim: normal;
-  font-feature-settings: "chws";
-}
-section {
-  margin: 0 0 24px;
-  padding: 22px 24px;
-  border: 1px solid #e2e2dc;
-  border-radius: 12px;
-  background: white;
-}
-h1 { font-size: 28px; margin: 0 0 20px; }
-h2 { font-size: 17px; margin: 0 0 12px; color: #666; }
-.sample { margin: 10px 0; font-size: 18px; line-height: normal; }
-.fixed-leading .sample { line-height: 1.5; }
-.small { font-size: 14px; }
-.large { font-size: 24px; }
-strong { font-weight: 700; }
-em { font-style: italic; }
-code { font-family: inherit; }
-</style>
-</head>
-<body>
-<h1>Holtwood Rounded Notes Preview</h1>
-<section>
-<h2>line-height: normal</h2>
-<div class="sample">Holtwood Rounded Notes 0123456789 == != {}[]() illinois jilt</div>
-<div class="sample">中文圆体测试：笔记、摘录、待办与知识库。</div>
-<div class="sample">Mixed line: const note = "中英混排"; // cafe&#x0301; pi&#x0304;nyi&#x0304;n u&#x0308;&#x0301;</div>
-<div class="sample">标点测试：“中文引号” ‘单引号’ —— 破折号 …… 省略号 · 间隔号</div>
-<div class="sample">连续标点：“参考《排版规范》（第二版），详见【附录】。”（见《示例》）</div>
-<div class="sample">常用符号：①②③ ❶❷ → ← × ÷ ± ■ □ ● ○ ♥ ♪</div>
-<div class="sample"><del>删除线测试：中文与 English strikeout alignment</del></div>
-<div class="sample">普通正文穿插 <strong>加粗中文重点</strong> 与 <strong>Bold English 0123456789</strong> 行内对比。</div>
-<div class="sample"><strong>Bold 粗体：中文圆体测试 0123456789</strong></div>
-<div class="sample"><em>Italic 斜体：English italic with 中文正体</em></div>
-<div class="sample"><strong><em>Bold Italic 粗斜体：Bold italic Latin with 粗体中文正体</em></strong></div>
-</section>
-<section class="fixed-leading">
-<h2>line-height: 1.5</h2>
-<div class="sample small">14px：这是一条中英混排笔记测试，with English words and 0123456789。</div>
-<div class="sample">18px：这是一条中英混排笔记测试，with English words and 0123456789。</div>
-<div class="sample large">24px：这是一条中英混排笔记测试，with English words。</div>
-</section>
-</body>
-</html>
-"""
+SIZES = (14, 16, 18, 24)
+ZH = (
+    "今天整理了项目会议的笔记下周需要确认发布时间",
+    "中英混排笔记测试今天整理知识库与项目进度下周学习计划包括文档管理任务分配和个人总结",
+    "阅读摘录把复杂的问题拆开把重要的事情写清楚",
+    "缓存策略与性能优化配置文件请求响应数据库网络服务",
+)
+EN = (
+    "TodayIorganizedtheprojectmeetingnotesandwillconfirmthereleasedatenextweek",
+    "Reviewmeetingnotesandupdateprojectplansforthecomingweekwiththeteam",
+    "ReadingNotesBreakdowncomplexproblemsandwriteaboutwhatmattersclearly",
+    "CachePolicyandPerformanceConfigurationRequestsResponsesDatabaseNetworkServices",
+)
 
 
-def render_png() -> Path:
-    regular = DIST / f"{FAMILY_COMPACT}-Regular.ttf"
-    bold = DIST / f"{FAMILY_COMPACT}-Bold.ttf"
-    italic = DIST / f"{FAMILY_COMPACT}-Italic.ttf"
-    bold_italic = DIST / f"{FAMILY_COMPACT}-BoldItalic.ttf"
-    for path in (regular, bold, italic, bold_italic):
-        if not path.exists():
-            raise FileNotFoundError(path)
+def load_font(family: Family, size: int, face: int = 0) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(str(DIST / f"{family.compact}.ttc"), size, index=face)
 
-    size = 30
-    margin = 34
-    label_width = 148
-    line_gap = 16
-    width = 1720
-    row_count = len(SAMPLES) + 3
-    height = margin * 2 + row_count * (size + line_gap)
 
-    image = Image.new("RGB", (width, height), "#fbfbf8")
+def gain(family: Family, size: int, samples: tuple[str, ...]) -> float:
+    regular, bold = load_font(family, size), load_font(family, size, 1)
+    return 100 * median(
+        sum(bytes(bold.getmask(s))) / sum(bytes(regular.getmask(s))) - 1
+        for s in samples
+    )
+
+
+def render_comparison() -> Image.Image:
+    image = Image.new("RGB", (1360, 838), "#f5f5f0")
     draw = ImageDraw.Draw(image)
-    fonts = {
-        "Regular": ImageFont.truetype(str(regular), size),
-        "Bold": ImageFont.truetype(str(bold), size),
-        "Italic": ImageFont.truetype(str(italic), size),
-        "Bold Italic": ImageFont.truetype(str(bold_italic), size),
-    }
-    label_font = ImageFont.truetype(str(regular), 18)
+    ink, muted = "#1c302e", "#516460"
+    colors = {INK: "#324670", CLEAR: "#006c58"}
 
-    y = margin
-    for text in SAMPLES:
-        draw.text((margin, y + 5), "Regular", fill="#777", font=label_font)
-        draw.text((margin + label_width, y), text, fill="#15171c", font=fonts["Regular"], features=PREVIEW_FEATURES)
-        y += size + line_gap
+    def label(x, y, text, size=18, face=0, color=ink, family=INK):
+        font = load_font(family, size, face)
+        draw.text((x, y), text, font=font, fill=color, features=["chws"], anchor="ls")
 
-    draw.text((margin, y + 5), "Bold", fill="#777", font=label_font)
-    draw.text(
-        (margin + label_width, y),
-        "Bold 粗体：中文圆体测试 0123456789 == !=",
-        fill="#15171c",
-        font=fonts["Bold"],
-        features=PREVIEW_FEATURES,
-    )
-    y += size + line_gap
+    label(44, 62, "墨圆体与清圆体", 34, 1)
+    label(1062, 59, "INK ROUND  /  CLEAR ROUND", 17, 1, muted)
+    label(44, 103, "两栏使用相同的英文字体、字号和行距。请按原始尺寸查看小字。", color=muted)
+    for x, family, source in zip((44, 700), FAMILIES, ("资源圆体", "文渊圆体")):
+        draw.rounded_rectangle((x, 132, x + 616, 535), 14, fill="white")
+        label(x + 24, 173, f"{family.chinese}  {family.name}", 24, 1, colors[family], family)
+        label(x + 516, 171, source, 18, 0, muted, family)
+        draw.line((x + 24, 192, x + 592, 192), fill="#dce2da")
+        for y, size, face, text in [
+            (235, 26, 1, "第 3 章  交付计划与 Review Notes"),
+            (278, 18, 0, "在笔记中整理 12 条摘录，标记 OpenAI 与 GitHub 的更新。"),
+            (311, 18, 2, "导出 PDF 和 Markdown，检查 don’t、O’Reilly 和 3 kg。"),
+            (344, 18, 1, "重要事项  周五前确认缓存策略与 API 响应时间。"),
+            (386, 16, 0, "16px   阅读摘录  把复杂的问题拆开，把重要的事情写清楚。"),
+            (416, 16, 1, "16px   阅读摘录  把复杂的问题拆开，把重要的事情写清楚。"),
+            (450, 14, 0, "14px   文件夹 / 知识库 / 每周复盘   2026-12-31   09:45"),
+            (477, 14, 1, "14px   文件夹 / 知识库 / 每周复盘   2026-12-31   09:45"),
+            (512, 17, 3, "Bold Italic   中英混排   “参考《排版规范》（第二版）。”"),
+        ]:
+            label(x + 24, y, text, size, face, family=family)
 
-    draw.text((margin, y + 5), "Italic", fill="#777", font=label_font)
-    draw.text(
-        (margin + label_width, y),
-        "Italic 斜体：English italic with 中文正体 0123456789",
-        fill="#15171c",
-        font=fonts["Italic"],
-        features=PREVIEW_FEATURES,
-    )
-    y += size + line_gap
-
-    draw.text((margin, y + 5), "Bold Italic", fill="#777", font=label_font)
-    draw.text(
-        (margin + label_width, y),
-        "Bold Italic 粗斜体：Bold italic cafe\u0301 with 粗体中文正体 0123456789",
-        fill="#15171c",
-        font=fonts["Bold Italic"],
-        features=PREVIEW_FEATURES,
-    )
-
-    output = PREVIEW / "holtwood-rounded-notes-preview.png"
-    image.save(output, optimize=True)
-    return output
-
-
-def render_small_sizes() -> Path:
-    font_path = DIST / f"{FAMILY_COMPACT}-Regular.ttf"
-    texts = [
-        "中英混排笔记测试 with English 0123456789。",
-        "标点：“引号”——破折号……省略号·间隔号",
-        "const note = \"fallback\"; // 中文注释",
+    label(44, 592, "加粗后墨色增加了多少？", 24, 1)
+    for i, size in enumerate(SIZES):
+        label(675 + 162 * i, 592, f"{size}px", 17, 1, muted)
+    rows = [
+        (INK, EN, "共用英文", "Code New Roman", ink),
+        (INK, ZH, INK.chinese, "资源圆体   Regular / Bold", colors[INK]),
+        (CLEAR, ZH, CLEAR.chinese, "文渊圆体   380 / 570", colors[CLEAR]),
     ]
-    sizes = [12, 14, 16, 18, 21, 24]
-    margin = 20
-    line_gap = 10
-    width = 1100
-    height = margin * 2 + sum(size + line_gap for size in sizes for _ in texts)
+    for i, (family, samples, name, weights, color) in enumerate(rows):
+        y = 646 + i * 48
+        draw.line((44, y - 32, 1316, y - 32), fill="#dce2da")
+        label(50, y, name, 18, 1, color, family)
+        label(240, y, weights, 18, color=muted)
+        for j, size in enumerate(SIZES):
+            value = gain(family, size, samples)
+            label(663 + 162 * j, y, f"{value:+.1f}%", 18, 1, color)
+    label(44, 799, "表中为四组样文加粗前后像素覆盖量增幅的中位数。实际阅读效果也取决于笔画、字号与屏幕。", 17, color=muted)
+    return image
 
-    image = Image.new("RGB", (width, height), "white")
+
+def render_small_sizes() -> Image.Image:
+    texts = [
+        "中英混排笔记 English 0123456789。",
+        "“引号”——破折号……省略号·间隔号",
+        'const note = "text"  // 中文注释',
+        "O’Reilly don’t ‘中文’ i̋ j̄ 3 kg ㍻ ㋿",
+    ]
+    sizes = (12, 14, 16, 18, 21, 24)
+    height = 96 + sum((size + 10) * len(texts) + 18 for size in sizes)
+    image = Image.new("RGB", (1360, height), "white")
     draw = ImageDraw.Draw(image)
-    y = margin
-    for size in sizes:
-        font = ImageFont.truetype(str(font_path), size)
-        for text in texts:
-            draw.text((margin, y), f"{size}px {text}", fill="#111", font=font, features=PREVIEW_FEATURES)
-            y += size + line_gap
+    for x, family in zip((44, 700), FAMILIES):
+        draw.text((x, 24), f"{family.chinese}  {family.name}", fill="#1c302e", font=load_font(family, 26, 1))
+        y = 80
+        for size in sizes:
+            draw.line((x, y - 6, x + 616, y - 6), fill="#dce2da")
+            font = load_font(family, size)
+            for text in texts:
+                line = f"{size}px  {text}"
+                if font.getbbox(line, features=["chws"])[2] > 616:
+                    raise ValueError(f"Sample exceeds column width: {line}")
+                draw.text((x, y), line, fill="#111", font=font, features=["chws"])
+                y += size + 10
+            y += 18
+    return image
 
-    output = PREVIEW / "holtwood-rounded-notes-small-sizes.png"
-    image.save(output, optimize=True)
-    return output
+
+def render_options() -> Image.Image:
+    image = Image.new("RGB", (1260, 656), "#f5f5f0")
+    draw = ImageDraw.Draw(image)
+    dark, muted = "#1c302e", "#516460"
+    draw.text((36, 24), "字形与笔记符号", font=load_font(INK, 32, 1), fill=dark)
+    draw.text((925, 36), "INK ROUND / CLEAR ROUND", font=load_font(INK, 20, 1), fill=muted)
+    rows = (("", ""), ("ss07", "ss04"), ("ss08", "ss05"), ("onum", "ss06"))
+    for x, family, accent in ((36, INK, "#324670"), (641, CLEAR, "#006c58")):
+        draw.rounded_rectangle((x, 90, x + 583, 621), 14, fill="white")
+        label = load_font(family, 17)
+        draw.text((x + 24, 111), f"{family.chinese}  {family.name}", font=load_font(family, 24, 1), fill=accent)
+        for i, (tag, letter_tag) in enumerate(rows):
+            y = 167 + 50 * i
+            draw.text((x + 24, y), tag or "默认", font=label, fill=muted)
+            draw.text((x + 88, y - 5), "0O  0123456789", font=load_font(family, 24), fill=dark, features=[tag] if tag else [])
+            draw.text((x + 312, y), letter_tag or "默认", font=label, fill=muted)
+            draw.text((x + 370, y - 5), "file join fr &", font=load_font(family, 23), fill=dark,
+                      features=[letter_tag] if letter_tag else [])
+        draw.line((x + 24, 360, x + 559, 360), fill="#dce2da")
+        for i, tag in enumerate(("", "dlig")):
+            draw.text((x + 24, 384 + 44 * i), tag or "默认", font=label, fill=muted)
+            draw.text((x + 88, 379 + 44 * i), "[x] [ ] -> <- => <=> != >= <=", font=load_font(family, 25),
+                      fill=dark, features=[tag] if tag else [])
+        for i, text in enumerate(("☐ ☑ ☒ ✔ ✗ ✘   ↳ ↪ ↩ ➜   ✦ ✧", "⌥ ⌃ ⌫ ⌦ ⇥ ↵   ⚙ ✎ ✉   H₂O x² aₙ")):
+            draw.text((x + 24, 490 + 55 * i), text, font=load_font(family, 23), fill=dark)
+    return image
 
 
-def main() -> None:
-    PREVIEW.mkdir(exist_ok=True)
-    html_path = PREVIEW / "index.html"
-    html_path.write_text(HTML, encoding="utf-8")
-    png_path = render_png()
-    small_png_path = render_small_sizes()
-    print(f"wrote {html_path.relative_to(ROOT)}")
-    print(f"wrote {png_path.relative_to(ROOT)}")
-    print(f"wrote {small_png_path.relative_to(ROOT)}")
+def render_desktop() -> Image.Image:
+    image = Image.new("RGB", (1260, 636), "#f5f5f0")
+    draw = ImageDraw.Draw(image)
+    dark, muted = "#1c302e", "#516460"
+    draw.text((36, 24), "桌面图标与数学符号", font=load_font(INK, 32, 1), fill=dark)
+    draw.text((962, 35), "NERD FONTS  /  3.5.1", font=load_font(INK, 20, 1), fill=muted)
+    for x, family, accent in zip((36, 641), NF_FAMILIES, ("#324670", "#006c58")):
+        draw.rounded_rectangle((x, 90, x + 583, 605), 14, fill="white")
+        left = x + 26
+        draw.text((left, 115), f"{family.chinese}  {family.name}", font=load_font(family, 25, 1), fill=accent)
+        for i, (face, text) in enumerate((
+            (0, "\uea83  项目笔记    \ue606  main.py    \ue60b  config.json"),
+            (1, "\uf09b  仓库动态    \ue0a0  main       \U000f05e0  已同步"),
+            (2, "\uea85  Terminal   \ue73c  Python     \ue7b0  Docker"),
+            (3, "\uf401  Release    \ue702  Git        \uf121  Code Review"),
+        )):
+            draw.text((left, 173 + 46 * i), text, font=load_font(family, 21, face), fill=dark)
+        draw.rounded_rectangle((left, 366, x + 557, 420), 8, fill=accent)
+        draw.text((left + 18, 379), "\ue0a0 main  \ue0b1  \uf07b notes  \ue0b1  \uf00c 12 checks",
+                  font=load_font(family, 22), fill="white")
+        for i, tag in enumerate(("", "ss09")):
+            y = 463 + i * 60
+            draw.text((left, y + 3), tag or "默认", font=load_font(family, 19), fill=muted)
+            draw.text((left + 78, y), "1920×1080   2×3÷6=1   30±5℃", font=load_font(family, 25),
+                      fill=dark, features=[tag] if tag else [])
+    return image
 
 
 if __name__ == "__main__":
-    main()
+    PREVIEW.mkdir(exist_ok=True)
+    render_comparison().save(PREVIEW / "holtwood-rounded-notes-preview.png", optimize=True)
+    render_small_sizes().save(PREVIEW / "holtwood-rounded-notes-small-sizes.png", optimize=True)
+    render_options().save(PREVIEW / "features.png", optimize=True)
+    render_desktop().save(PREVIEW / "desktop.png", optimize=True)
