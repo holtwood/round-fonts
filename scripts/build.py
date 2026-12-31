@@ -36,7 +36,7 @@ DIST = ROOT / "dist"
 
 FAMILY_NAME = "Holtwood Rounded Notes"
 FAMILY_COMPACT = "HoltwoodRoundedNotes"
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 VENDOR = "HOLT"
 FINAL_UPM = 1000
 LATIN_SCALE = 1.08
@@ -46,6 +46,17 @@ ITALIC_ANGLE = -11.0
 ITALIC_CARET_RISE = 1000
 ITALIC_CARET_RUN = 194
 REPRODUCIBLE_TIMESTAMP = timestampFromString("Thu Jan  1 00:00:00 2026")
+
+
+def parse_font_revision(version: str) -> float:
+    """Convert SemVer `major.minor.patch` into OpenType 3-decimal fontRevision."""
+    major, minor, patch = (int(part) for part in version.split("."))
+    if minor >= 10 or patch >= 100:
+        raise ValueError(f"cannot encode {version!r} as 3-decimal fontRevision")
+    return round(major + (minor * 100 + patch) / 1000.0, 3)
+
+
+FONT_REVISION = parse_font_revision(VERSION)
 
 # These shared punctuation and symbol codepoints are much better served by
 # Resource Han Rounded's fullwidth CJK forms in Chinese/English notes than by
@@ -83,15 +94,13 @@ CJK_PRIORITY = (
 )
 
 # Source tables stripped before merging so upstream layout/hinting tables with
-# incompatible semantics are never mixed. After merging, the build synthesizes
-# a clean `gasp` table, a minimal `GSUB` (`ccmp` for connected Chinese
-# em-dashes), and a clean `GPOS` (`chws` + `halt` for consecutive CJK
-# punctuation compression).
-STRIP_SOURCE_TABLES = {
+# incompatible semantics are never mixed. Latin keeps `GDEF` and `GPOS`
+# (`mark`/`mkmk`) so combining diacritics position cleanly after 1.08x scaling
+# and oblique synthesis; CJK strips its source `GPOS`/`GSUB` and receives our
+# synthesized `GSUB ccmp` (connected dashes) and `GPOS chws/halt`.
+STRIP_LATIN_TABLES = {
     "BASE",
     "DSIG",
-    "GDEF",
-    "GPOS",
     "GSUB",
     "cvt ",
     "fpgm",
@@ -101,6 +110,8 @@ STRIP_SOURCE_TABLES = {
     "vhea",
     "vmtx",
 }
+
+STRIP_CJK_TABLES = STRIP_LATIN_TABLES | {"GDEF", "GPOS"}
 
 USE_TYPO_METRICS = 0x80
 WIN_ASCENT = 1160
@@ -174,18 +185,18 @@ def require_sources() -> None:
         )
 
 
-def strip_tables(font: TTFont) -> None:
+def strip_tables(font: TTFont, tables: set[str]) -> None:
     for tag in list(font.keys()):
-        if tag in STRIP_SOURCE_TABLES:
+        if tag in tables:
             del font[tag]
 
 
-def subset_font(font: TTFont, unicodes: set[int]) -> None:
+def subset_font(font: TTFont, unicodes: set[int], layout_features: list[str] | None = None) -> None:
     options = SubsetOptions()
     options.name_IDs = ["*"]
     options.name_legacy = True
     options.name_languages = ["*"]
-    options.layout_features = []
+    options.layout_features = list(layout_features) if layout_features else []
     options.hinting = False
     options.retain_gids = False
     options.recalc_bounds = True
@@ -263,6 +274,27 @@ def shift_glyph_x(font: TTFont, glyph_name: str, dx: int) -> None:
                 other.recalcBounds(glyf)
 
 
+def shift_gpos_base_anchors_x(font: TTFont, glyph_name: str, dx: int) -> None:
+    """Shift GPOS MarkBasePos base anchors for a horizontally shifted base glyph."""
+    if dx == 0 or "GPOS" not in font:
+        return
+    gpos = font["GPOS"].table
+    if not gpos.LookupList:
+        return
+    for lookup in gpos.LookupList.Lookup:
+        if lookup.LookupType != 4:  # MarkBasePos
+            continue
+        for subtable in lookup.SubTable:
+            base_glyphs = subtable.BaseCoverage.glyphs
+            if glyph_name not in base_glyphs:
+                continue
+            idx = base_glyphs.index(glyph_name)
+            base_record = subtable.BaseArray.BaseRecord[idx]
+            for anchor in base_record.BaseAnchor:
+                if anchor is not None:
+                    anchor.XCoordinate += dx
+
+
 def normalize_latin_widths(font: TTFont) -> None:
     cmap = font.getBestCmap()
     for codepoint in range(0x20, 0x7F):
@@ -274,6 +306,7 @@ def normalize_latin_widths(font: TTFont) -> None:
             continue
         dx = round((LATIN_TARGET_WIDTH - old_advance) / 2)
         shift_glyph_x(font, glyph_name, dx)
+        shift_gpos_base_anchors_x(font, glyph_name, dx)
         font["hmtx"].metrics[glyph_name] = (LATIN_TARGET_WIDTH, lsb + dx)
 
 
@@ -360,6 +393,39 @@ def extract_rhr_halt_classes(font: TTFont) -> dict[int, tuple[int, int]]:
     return cp_halt
 
 
+def oblique_gpos_anchors(font: TTFont, slope: float, y_pivot: float, slanted_glyphs: set[str]) -> None:
+    """Shear GPOS mark/mkmk anchor coordinates to match oblique-slanted outlines."""
+    if "GPOS" not in font:
+        return
+    gpos = font["GPOS"].table
+    if not gpos.LookupList:
+        return
+
+    def shear_anchor(anchor: object | None) -> None:
+        if anchor is None:
+            return
+        anchor.XCoordinate = round(anchor.XCoordinate + (anchor.YCoordinate - y_pivot) * slope)
+
+    for lookup in gpos.LookupList.Lookup:
+        for subtable in lookup.SubTable:
+            if lookup.LookupType == 4:  # MarkBasePos
+                for gname, mark_rec in zip(subtable.MarkCoverage.glyphs, subtable.MarkArray.MarkRecord):
+                    if gname in slanted_glyphs:
+                        shear_anchor(mark_rec.MarkAnchor)
+                for gname, base_rec in zip(subtable.BaseCoverage.glyphs, subtable.BaseArray.BaseRecord):
+                    if gname in slanted_glyphs:
+                        for anchor in base_rec.BaseAnchor:
+                            shear_anchor(anchor)
+            elif lookup.LookupType == 6:  # MarkMarkPos
+                for gname, mark_rec in zip(subtable.Mark1Coverage.glyphs, subtable.Mark1Array.MarkRecord):
+                    if gname in slanted_glyphs:
+                        shear_anchor(mark_rec.MarkAnchor)
+                for gname, mark2_rec in zip(subtable.Mark2Coverage.glyphs, subtable.Mark2Array.Mark2Record):
+                    if gname in slanted_glyphs:
+                        for anchor in mark2_rec.Mark2Anchor:
+                            shear_anchor(anchor)
+
+
 def oblique_latin_font(font: TTFont, angle_degrees: float = abs(ITALIC_ANGLE)) -> None:
     """Slant Latin outlines by +angle_degrees around x-height/2 while keeping box drawing upright."""
     slope = math.tan(math.radians(angle_degrees))
@@ -407,21 +473,25 @@ def oblique_latin_font(font: TTFont, angle_degrees: float = abs(ITALIC_ANGLE)) -
                 glyph.recalcBounds(glyf)
                 adv, _lsb = hmtx[glyph_name]
                 hmtx[glyph_name] = (adv, glyph.xMin)
+                slanted_glyphs.add(glyph_name)
+
+    oblique_gpos_anchors(font, slope, y_pivot, slanted_glyphs)
 
 
 def prepare_latin(path: Path, keep: set[int], synthesize_oblique: bool = False) -> TTFont:
     font = TTFont(path)
-    strip_tables(font)
+    strip_tables(font, STRIP_LATIN_TABLES)
     # Scale directly from upstream UPM (2048) to FINAL_UPM * LATIN_SCALE in a
-    # single rounding pass, then stamp FINAL_UPM so Latin glyphs gain the exact
-    # optical scale factor without double-rounding outlines.
+    # single rounding pass, then stamp FINAL_UPM so Latin glyphs and GPOS
+    # mark/mkmk anchors gain the exact optical scale factor without
+    # double-rounding outlines.
     if font["head"].unitsPerEm != LATIN_SCALED_UPM:
         scale_upem(font, LATIN_SCALED_UPM)
     font["head"].unitsPerEm = FINAL_UPM
     normalize_latin_widths(font)
     if synthesize_oblique:
         oblique_latin_font(font)
-    subset_font(font, keep)
+    subset_font(font, keep, layout_features=["mark", "mkmk"])
     return font
 
 
@@ -429,7 +499,7 @@ def prepare_cjk(path: Path, keep: set[int]) -> tuple[TTFont, dict[int, tuple[int
     font = TTFont(path)
     cp_halt = extract_rhr_halt_classes(font)
     promote_cjk_dash_glyphs(font)
-    strip_tables(font)
+    strip_tables(font, STRIP_CJK_TABLES)
     if font["head"].unitsPerEm != FINAL_UPM:
         raise AssertionError(f"{path.name} has unexpected UPM {font['head'].unitsPerEm}")
     subset_font(font, keep)
@@ -503,6 +573,84 @@ def add_dash_ccmp_gsub(font: TTFont) -> None:
         ]
     )
     addOpenTypeFeaturesFromString(font, feature_code, tables=["GSUB"])
+
+
+def append_gpos_table(target_font: TTFont, extra_gpos: object) -> None:
+    """Append extra GPOS lookups/features (chws/halt) onto an existing GPOS table (mark/mkmk)."""
+    if "GPOS" not in target_font:
+        target_font["GPOS"] = extra_gpos
+        return
+
+    base = target_font["GPOS"].table
+    extra = extra_gpos.table
+    lookup_offset = len(base.LookupList.Lookup)
+
+    # 1. Offset nested LookupListIndex references inside contextual lookups (e.g. chws -> halt).
+    for lookup in extra.LookupList.Lookup:
+        if lookup.LookupType in (7, 8):  # ContextPos / ChainContextPos
+            for subtable in lookup.SubTable:
+                for pos_rec in getattr(subtable, "PosLookupRecord", []) or []:
+                    pos_rec.LookupListIndex += lookup_offset
+                for rule_set in getattr(subtable, "ChainPosRuleSet", []) or []:
+                    if not rule_set:
+                        continue
+                    for rule in rule_set.ChainPosRule:
+                        for pos_rec in rule.PosLookupRecord:
+                            pos_rec.LookupListIndex += lookup_offset
+    base.LookupList.Lookup.extend(extra.LookupList.Lookup)
+    base.LookupList.LookupCount = len(base.LookupList.Lookup)
+
+    # 2. Append FeatureRecords with offset lookup indices.
+    feature_offset = len(base.FeatureList.FeatureRecord)
+    extra_feat_index_map: dict[int, int] = {}
+    for old_idx, feat_rec in enumerate(extra.FeatureList.FeatureRecord):
+        feat_rec.Feature.LookupListIndex = [
+            li + lookup_offset for li in feat_rec.Feature.LookupListIndex
+        ]
+        new_idx = feature_offset + old_idx
+        extra_feat_index_map[old_idx] = new_idx
+        base.FeatureList.FeatureRecord.append(feat_rec)
+    base.FeatureList.FeatureCount = len(base.FeatureList.FeatureRecord)
+
+    # Identify existing mark/mkmk feature indices on latn default so DFLT also inherits them.
+    latn_mark_feats: list[int] = []
+    for sr in base.ScriptList.ScriptRecord:
+        if sr.ScriptTag == "latn" and sr.Script.DefaultLangSys:
+            for fi in sr.Script.DefaultLangSys.FeatureIndex:
+                if base.FeatureList.FeatureRecord[fi].FeatureTag in ("mark", "mkmk"):
+                    latn_mark_feats.append(fi)
+
+    # 3. Merge ScriptList cleanly.
+    base_scripts = {sr.ScriptTag: sr for sr in base.ScriptList.ScriptRecord}
+    for extra_sr in extra.ScriptList.ScriptRecord:
+        tag = extra_sr.ScriptTag
+        if tag in base_scripts:
+            target_script = base_scripts[tag].Script
+            if extra_sr.Script.DefaultLangSys:
+                extra_fidxs = [extra_feat_index_map[fi] for fi in extra_sr.Script.DefaultLangSys.FeatureIndex]
+                if target_script.DefaultLangSys:
+                    target_script.DefaultLangSys.FeatureIndex = sorted(
+                        set(target_script.DefaultLangSys.FeatureIndex) | set(extra_fidxs)
+                    )
+                    target_script.DefaultLangSys.FeatureCount = len(target_script.DefaultLangSys.FeatureIndex)
+                for lsr in target_script.LangSysRecord:
+                    lsr.LangSys.FeatureIndex = sorted(set(lsr.LangSys.FeatureIndex) | set(extra_fidxs))
+                    lsr.LangSys.FeatureCount = len(lsr.LangSys.FeatureIndex)
+        else:
+            if extra_sr.Script.DefaultLangSys:
+                mapped = [extra_feat_index_map[fi] for fi in extra_sr.Script.DefaultLangSys.FeatureIndex]
+                if tag == "DFLT":
+                    mapped = sorted(set(mapped) | set(latn_mark_feats))
+                extra_sr.Script.DefaultLangSys.FeatureIndex = mapped
+                extra_sr.Script.DefaultLangSys.FeatureCount = len(mapped)
+            for lsr in extra_sr.Script.LangSysRecord:
+                mapped = [extra_feat_index_map[fi] for fi in lsr.LangSys.FeatureIndex]
+                lsr.LangSys.FeatureIndex = mapped
+                lsr.LangSys.FeatureCount = len(mapped)
+            base.ScriptList.ScriptRecord.append(extra_sr)
+
+    base.ScriptList.ScriptRecord.sort(key=lambda sr: sr.ScriptTag)
+    base.ScriptList.ScriptCount = len(base.ScriptList.ScriptRecord)
 
 
 def add_chws_and_halt_gpos(
@@ -599,7 +747,13 @@ def add_chws_and_halt_gpos(
         )
     lines.extend(["} chws;", ""])
 
-    addOpenTypeFeaturesFromString(font, "\n".join(lines), tables=["GPOS"])
+    # Build chws/halt onto a lightweight shell TTFont sharing the exact glyph
+    # order, then append cleanly onto the existing GPOS (preserving mark/mkmk).
+    shell = TTFont()
+    shell.setGlyphOrder(font.getGlyphOrder())
+    addOpenTypeFeaturesFromString(shell, "\n".join(lines), tables=["GPOS"])
+    append_gpos_table(font, shell["GPOS"])
+    shell.close()
 
 
 def set_name(font: TTFont, name_id: int, value: str) -> None:
@@ -626,9 +780,9 @@ def update_names(font: TTFont, style: StyleBuild) -> None:
         0: copyright_notice,
         1: FAMILY_NAME,
         2: style.style,
-        3: f"{VERSION};{VENDOR};{postscript_name}",
+        3: f"{FONT_REVISION:.3f};{VENDOR};{postscript_name}",
         4: full_name,
-        5: f"Version {VERSION}",
+        5: f"Version {FONT_REVISION:.3f}",
         6: postscript_name,
         8: "Holtwood",
         10: description,
@@ -698,6 +852,7 @@ def update_metrics_and_flags(font: TTFont, style: StyleBuild) -> None:
     os2.recalcCodePageRanges(font)
 
     head = font["head"]
+    head.fontRevision = FONT_REVISION
     head.created = REPRODUCIBLE_TIMESTAMP
     head.modified = REPRODUCIBLE_TIMESTAMP
     head.macStyle = (0x01 if style.bold else 0) | (0x02 if style.italic else 0)
@@ -719,7 +874,7 @@ def update_metrics_and_flags(font: TTFont, style: StyleBuild) -> None:
     meta = table__m_e_t_a("meta")
     meta.data = {
         "dlng": "Latn, Hans",
-        "slng": "Latn, Hans",
+        "slng": "Latn, Hans, Hant, Jpan",
     }
     font["meta"] = meta
 
@@ -770,6 +925,33 @@ def build_style(
     }
 
 
+def remap_gdef_and_gpos_glyphs(font: TTFont, rename_map: dict[str, str]) -> None:
+    """Remap glyph names inside GDEF and GPOS for an italic TTC face."""
+    if "GDEF" in font and font["GDEF"].table.GlyphClassDef:
+        old_defs = font["GDEF"].table.GlyphClassDef.classDefs
+        font["GDEF"].table.GlyphClassDef.classDefs = {
+            rename_map.get(gn, gn): cls for gn, cls in old_defs.items()
+        }
+
+    if "GPOS" not in font or not font["GPOS"].table.LookupList:
+        return
+
+    def remap_cov(cov: object | None) -> None:
+        if cov is not None and getattr(cov, "glyphs", None) is not None:
+            cov.glyphs = [rename_map.get(gn, gn) for gn in cov.glyphs]
+
+    for lookup in font["GPOS"].table.LookupList.Lookup:
+        for subtable in lookup.SubTable:
+            remap_cov(getattr(subtable, "Coverage", None))
+            remap_cov(getattr(subtable, "MarkCoverage", None))
+            remap_cov(getattr(subtable, "BaseCoverage", None))
+            remap_cov(getattr(subtable, "Mark1Coverage", None))
+            remap_cov(getattr(subtable, "Mark2Coverage", None))
+            for attr in ("BacktrackCoverage", "InputCoverage", "LookAheadCoverage"):
+                for cov in getattr(subtable, attr, None) or []:
+                    remap_cov(cov)
+
+
 def build_shared_ttc_pair(
     upright_path: Path,
     italic_path: Path,
@@ -780,6 +962,7 @@ def build_shared_ttc_pair(
     ttc_upright = TTFont(upright_path)
     ttc_italic = TTFont(upright_path)
 
+    upright_cmap = ttc_upright.getBestCmap()
     italic_cmap = italic_src.getBestCmap()
     italic_glyf = italic_src["glyf"]
 
@@ -834,7 +1017,7 @@ def build_shared_ttc_pair(
         face["maxp"].numGlyphs = len(shared_order)
 
     # Remap only Latin codepoints in the italic face's cmap to the `.ital` glyphs.
-    merged_italic_cmap = dict(ttc_upright.getBestCmap())
+    merged_italic_cmap = dict(upright_cmap)
     for cp in latin_keep:
         if cp in italic_cmap:
             merged_italic_cmap[cp] = ital_rename[italic_cmap[cp]]
@@ -845,9 +1028,17 @@ def build_shared_ttc_pair(
             }
     rebuild_unicode_cmap(ttc_italic)
 
-    # Copy italic-specific metadata tables while keeping shared table metrics aligned.
-    for tag in ("name", "OS/2", "post"):
-        ttc_italic[tag] = copy.deepcopy(italic_src[tag])
+    # Map italic_src glyph names (both renamed Latin `.ital` and shared CJK)
+    # onto the shared glyph order for italic GDEF/GPOS.
+    full_rename = dict(ital_rename)
+    for cp, ital_gn in italic_cmap.items():
+        if cp not in latin_keep and cp in upright_cmap and ital_gn not in full_rename:
+            full_rename[ital_gn] = upright_cmap[cp]
+
+    for tag in ("name", "OS/2", "post", "GDEF", "GPOS"):
+        if tag in italic_src:
+            ttc_italic[tag] = copy.deepcopy(italic_src[tag])
+    remap_gdef_and_gpos_glyphs(ttc_italic, full_rename)
 
     shared_adv_max = max(m[0] for m in ttc_upright["hmtx"].metrics.values())
     ttc_upright["hhea"].advanceWidthMax = shared_adv_max
@@ -855,6 +1046,7 @@ def build_shared_ttc_pair(
     ttc_italic["hhea"] = copy.deepcopy(italic_src["hhea"])
     ttc_italic["hhea"].advanceWidthMax = shared_adv_max
 
+    ttc_italic["head"].fontRevision = FONT_REVISION
     ttc_italic["head"].macStyle = italic_src["head"].macStyle
     ttc_italic["head"].created = REPRODUCIBLE_TIMESTAMP
     ttc_italic["head"].modified = REPRODUCIBLE_TIMESTAMP
@@ -996,13 +1188,14 @@ def main() -> int:
     manifest = {
         "family": FAMILY_NAME,
         "version": VERSION,
+        "font_revision": f"{FONT_REVISION:.3f}",
         "final_upm": FINAL_UPM,
         "latin_scale": LATIN_SCALE,
         "latin_target_width": LATIN_TARGET_WIDTH,
         "width_policy": "natural fallback widths with 1.08x Latin optical scaling; no enforced 1:2 terminal grid",
         "opentype_features": {
             "GSUB": ["ccmp"],
-            "GPOS": ["chws", "halt"],
+            "GPOS": ["chws", "halt", "mark", "mkmk"],
         },
         "cjk_priority_codepoints": sorted(f"U+{cp:04X}" for cp in active_cjk_priority),
         "unicode_ownership": ownership_stats,

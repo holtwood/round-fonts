@@ -4,11 +4,12 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
 from fontTools.ttLib import TTCollection, TTFont
-from PIL import ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
@@ -20,7 +21,6 @@ EXPECTED_LATIN_WIDTH = 594
 FORBIDDEN_TABLES = {
     "BASE",
     "DSIG",
-    "GDEF",
     "cvt ",
     "fpgm",
     "kern",
@@ -110,13 +110,41 @@ def verify_font_obj(font: TTFont, expected: dict[str, object]) -> list[str]:
         if (dash1, (dash1, dash1), dash3) not in found_ligs:
             errors.append("GSUB ccmp missing 3-em dash ligature for U+2014 x3")
 
+    if "GDEF" not in font:
+        errors.append("GDEF table is missing")
+    else:
+        gdef = font["GDEF"].table
+        classes = set(gdef.GlyphClassDef.classDefs.values()) if gdef.GlyphClassDef else set()
+        if {1, 3} - classes:
+            errors.append(f"GDEF GlyphClassDef missing base/mark classes: {classes}")
+
     if "GPOS" not in font:
         errors.append("GPOS table is missing")
     else:
         gpos = font["GPOS"].table
         gpos_features = sorted({record.FeatureTag for record in gpos.FeatureList.FeatureRecord})
-        if gpos_features != ["chws", "halt"]:
-            errors.append(f"unexpected GPOS features: {gpos_features}, expected ['chws', 'halt']")
+        if gpos_features != ["chws", "halt", "mark", "mkmk"]:
+            errors.append(
+                f"unexpected GPOS features: {gpos_features}, expected ['chws', 'halt', 'mark', 'mkmk']"
+            )
+        # Verify every Coverage table in GPOS is strictly sorted by GID.
+        glyph_id = font.getGlyphID
+        for lidx, lookup in enumerate(gpos.LookupList.Lookup):
+            for subtable in lookup.SubTable:
+                covs = [
+                    getattr(subtable, attr, None)
+                    for attr in ("Coverage", "MarkCoverage", "BaseCoverage", "Mark1Coverage", "Mark2Coverage")
+                ]
+                for list_attr in ("BacktrackCoverage", "InputCoverage", "LookAheadCoverage"):
+                    covs.extend(getattr(subtable, list_attr, None) or [])
+                for cov in covs:
+                    if cov is None or not getattr(cov, "glyphs", None):
+                        continue
+                    gids = [glyph_id(gn) for gn in cov.glyphs]
+                    if gids != sorted(set(gids)):
+                        errors.append(f"GPOS lookup {lidx} has unsorted/duplicate Coverage GIDs")
+                        break
+
         halt_offsets: dict[str, tuple[int, int]] = {}
         chws_lookups: set[int] = set()
         for record in gpos.FeatureList.FeatureRecord:
@@ -256,6 +284,26 @@ def verify_font_obj(font: TTFont, expected: dict[str, object]) -> list[str]:
     if any(record.platformID != 3 for record in font["name"].names):
         errors.append("unexpected non-Windows platformID records in name table")
 
+    version_name = font["name"].getDebugName(5) or ""
+    match = re.fullmatch(r"Version (\d+\.\d{3})", version_name)
+    if not match:
+        errors.append(f"name ID 5 ({version_name!r}) does not match 'Version X.YYY'")
+    else:
+        expected_rev = float(match.group(1))
+        if abs(head.fontRevision - expected_rev) >= 0.001:
+            errors.append(
+                f"head.fontRevision ({head.fontRevision:.4f}) mismatches name ID 5 ({version_name!r})"
+            )
+
+    if "meta" not in font:
+        errors.append("meta table is missing")
+    else:
+        meta_data = font["meta"].data
+        if meta_data.get("dlng") != "Latn, Hans":
+            errors.append(f"meta.dlng is {meta_data.get('dlng')!r}, expected 'Latn, Hans'")
+        if meta_data.get("slng") != "Latn, Hans, Hant, Jpan":
+            errors.append(f"meta.slng is {meta_data.get('slng')!r}, expected 'Latn, Hans, Hant, Jpan'")
+
     if os2.version < 4:
         errors.append(f"OS/2 version is {os2.version}, expected >= 4 for USE_TYPO_METRICS")
     if os2.usWeightClass != expected["weight"]:
@@ -330,12 +378,37 @@ def verify_font_obj(font: TTFont, expected: dict[str, object]) -> list[str]:
     return errors
 
 
+def verify_combining_mark_shaping(path: Path, index: int = 0) -> list[str]:
+    """Verify NFD combining diacritics attach with zero extra advance via HarfBuzz."""
+    errors: list[str] = []
+    pf = ImageFont.truetype(str(path), 32, index=index)
+    draw = ImageDraw.Draw(Image.new("RGB", (200, 80), "white"))
+    for base, combined in [
+        ("e", "e\u0301"),
+        ("q", "q\u0301"),
+        ("x", "x\u0304"),
+        ("b", "b\u0323"),
+        ("q", "q\u0308\u0301"),
+        ("x", "x\u0302\u0301"),
+        ("k", "k\u0304\u0323"),
+    ]:
+        w_base = draw.textlength(base, font=pf)
+        w_comb = draw.textlength(combined, font=pf)
+        if abs(w_comb - w_base) > 0.5:
+            errors.append(
+                f"NFD combining {combined!r} advance {w_comb:.1f}px differs from base {base!r} {w_base:.1f}px"
+            )
+    return errors
+
+
 def verify_font(path: Path, expected: dict[str, object]) -> list[str]:
     font = TTFont(path, lazy=True)
     try:
-        return verify_font_obj(font, expected)
+        errors = verify_font_obj(font, expected)
     finally:
         font.close()
+    errors.extend(verify_combining_mark_shaping(path))
+    return errors
 
 
 def verify_bold_italic_slant(bold_path: Path, bold_italic_path: Path) -> list[str]:
@@ -384,7 +457,7 @@ def verify_ttc(ttc_path: Path, ttf_total_bytes: int) -> list[str]:
 
         # Confirm shared binary table offsets for Regular/Italic (0, 2) and Bold/BoldItalic (1, 3).
         for idx_a, idx_b, label in [(0, 2, "Regular/Italic"), (1, 3, "Bold/BoldItalic")]:
-            for tag in ("glyf", "loca", "hmtx", "GSUB", "GPOS"):
+            for tag in ("glyf", "loca", "hmtx", "GSUB", "gasp", "meta"):
                 off_a = collection.fonts[idx_a].reader.tables[tag].offset
                 off_b = collection.fonts[idx_b].reader.tables[tag].offset
                 if off_a != off_b:
@@ -392,9 +465,8 @@ def verify_ttc(ttc_path: Path, ttf_total_bytes: int) -> list[str]:
 
         for idx, (face, expected) in enumerate(zip(collection.fonts, STYLES)):
             face_errors = verify_font_obj(face, expected)
+            face_errors.extend(verify_combining_mark_shaping(ttc_path, index=idx))
             errors.extend(f"face[{idx}] ({expected['style']}): {err}" for err in face_errors)
-            # Confirm FreeType can load every face cleanly by index.
-            ImageFont.truetype(str(ttc_path), 20, index=idx)
     finally:
         collection.close()
     return errors

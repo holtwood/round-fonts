@@ -23,10 +23,12 @@ A personal composite notes font and reproducible build pipeline: Code New Roman 
 
 编译好的字体不直接提交在 git 仓库中，请从 [GitHub Releases](../../releases) 下载：
 
-- **桌面端推荐（单文件四字型，共享汉字表约 28MB）**：`HoltwoodRoundedNotes-v0.2.0-desktop-ttc.zip`（内含 `HoltwoodRoundedNotes.ttc`）
-- **独立 TTF（适用于仅识别 `.ttf` 的软件）**：`HoltwoodRoundedNotes-v0.2.0-ttf.zip`（4 个独立 `.ttf`，单个约 14MB）
-- **Web / 多端同步推荐（压缩率约 34%，单个约 4.8MB）**：`HoltwoodRoundedNotes-v0.2.0-woff2.zip`（4 个 `.woff2` + 开箱即用的 `holtwood-rounded-notes.css`）
+- **桌面端推荐（单文件四字型，共享汉字表约 28MB）**：`HoltwoodRoundedNotes-v0.2.1-desktop-ttc.zip`（内含 `HoltwoodRoundedNotes.ttc`）
+- **独立 TTF（适用于仅识别 `.ttf` 的软件）**：`HoltwoodRoundedNotes-v0.2.1-ttf.zip`（4 个独立 `.ttf`，单个约 14MB）
+- **Web / 多端同步推荐（压缩率约 34%，单个约 4.9MB）**：`HoltwoodRoundedNotes-v0.2.1-woff2.zip`（4 个 `.woff2` + 开箱即用的 `holtwood-rounded-notes.css`）
 - **校验和**：`SHA256SUMS.txt`
+
+> 升级提示：从旧版本升级（尤其从独立 `.ttf` 切换到 `.ttc`）时，请先关闭笔记软件并卸载旧版，再安装新版。
 
 ## 安装
 
@@ -131,21 +133,22 @@ make package
 | Windows 裁切边界 | usWinAscent 1160, usWinDescent 340 |
 | 删除线位置 | y = 320 |
 | 渲染平滑 | `gasp` v1 (`0xFFFF -> 0x000A`，灰度 + ClearType 对称平滑) |
-| OpenType 特性 | `GSUB ccmp`（`——` / `———` 无缝破折号）；`GPOS chws` / `halt`（连续标点压缩） |
-| 字体版本 | 0.2.0 |
+| OpenType 特性 | `GSUB ccmp`（`——` / `———` 无缝破折号）；`GPOS chws` / `halt`（连续标点压缩）、`mark` / `mkmk`（组合变音符号定位） |
+| 脚本覆盖声明 | `meta.dlng = Latn, Hans`；`meta.slng = Latn, Hans, Hant, Jpan` |
+| 字体版本 | 0.2.1（`head.fontRevision = 0.201`） |
 
 `——`、`……`、`·`、弯引号、`U+2003` 全角空格，以及带圈数字（`①–⑳`、`❶–❿`）、箭头（`←↑→↓↔↕`）、常用几何/算术符号等重叠码位优先使用 Resource Han Rounded；制表符与方块字符保留在 Code New Roman 侧以贴合代码块对齐。详细规则见 `scripts/build.py`。
 
 ## 当前边界
 
-v0.2.0 已具备四字型、光学比例、破折号连字、`chws` 连续标点压缩以及 TTC / WOFF2 分发格式，仍保留以下范围边界：
+v0.2.1 已具备四字型、光学比例、破折号连字、`chws` 连续标点压缩、`mark/mkmk` 组合音标定位以及 TTC / WOFF2 分发格式，仍保留以下范围边界：
 
 - 不包含 Nerd Font 图标。
 - Bold Italic 英文由 `CodeNewRoman-Bold` 程控斜切 `-11°` 合成（制表符与中文保持正体）。
 - 不做严格终端等宽网格。
 - 不做竖排 OpenType 特性。
 - 当前为 unhinted 版本（已配置 `gasp` 对称平滑）；低 DPI 小字号表现仍可按需单独调优。
-- 除 `GSUB ccmp` 破折号连字与 `GPOS chws` / `halt` 连续标点压缩外，竖排度量和其他高级特性尚未合并。
+- 除 `GSUB ccmp` 与 `GPOS chws` / `halt` / `mark` / `mkmk` 外，竖排度量和其他高级特性尚未合并。
 
 ## 项目结构
 

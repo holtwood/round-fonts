@@ -16,7 +16,7 @@ FAMILY_COMPACT = "HoltwoodRoundedNotes"
 SAMPLES = [
     "Holtwood Rounded Notes 0123456789 == != {}[]() illinois jilt",
     "中文圆体测试：笔记、摘录、待办与知识库。",
-    "Mixed line: const note = \"中英混排\"; // fallback inside one font",
+    "Mixed line: const note = \"中英混排\"; // cafe\u0301 pi\u0304nyi\u0304n u\u0308\u0301",
     "标点测试：“中文引号” ‘单引号’ —— 破折号 …… 省略号 · 间隔号",
     "连续标点：“参考《排版规范》（第二版），详见【附录】。”（见《示例》）",
     "常用符号：①②③ ❶❷ → ← × ÷ ± ■ □ ● ○ ♥ ♪",
@@ -91,7 +91,7 @@ code { font-family: inherit; }
 <h2>line-height: normal</h2>
 <div class="sample">Holtwood Rounded Notes 0123456789 == != {}[]() illinois jilt</div>
 <div class="sample">中文圆体测试：笔记、摘录、待办与知识库。</div>
-<div class="sample">Mixed line: const note = "中英混排"; // fallback inside one font</div>
+<div class="sample">Mixed line: const note = "中英混排"; // cafe&#x0301; pi&#x0304;nyi&#x0304;n u&#x0308;&#x0301;</div>
 <div class="sample">标点测试：“中文引号” ‘单引号’ —— 破折号 …… 省略号 · 间隔号</div>
 <div class="sample">连续标点：“参考《排版规范》（第二版），详见【附录】。”（见《示例》）</div>
 <div class="sample">常用符号：①②③ ❶❷ → ← × ÷ ± ■ □ ● ○ ♥ ♪</div>
@@ -168,7 +168,7 @@ def render_png() -> Path:
     draw.text((margin, y + 5), "Bold Italic", fill="#777", font=label_font)
     draw.text(
         (margin + label_width, y),
-        "Bold Italic 粗斜体：Bold italic Latin with 粗体中文正体 0123456789",
+        "Bold Italic 粗斜体：Bold italic cafe\u0301 with 粗体中文正体 0123456789",
         fill="#15171c",
         font=fonts["Bold Italic"],
         features=PREVIEW_FEATURES,
