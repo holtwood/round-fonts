@@ -9,10 +9,14 @@ monospace advance and CJK keeps Resource Han Rounded's natural full-width advanc
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
+import math
+import os
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -21,7 +25,7 @@ from fontTools.merge import Merger
 from fontTools.misc.timeTools import timestampFromString
 from fontTools.subset import Options as SubsetOptions
 from fontTools.subset import Subsetter
-from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib import TTCollection, TTFont, newTable
 from fontTools.ttLib.scaleUpem import scale_upem
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 from fontTools.ttLib.tables._m_e_t_a import table__m_e_t_a
@@ -32,10 +36,15 @@ DIST = ROOT / "dist"
 
 FAMILY_NAME = "Holtwood Rounded Notes"
 FAMILY_COMPACT = "HoltwoodRoundedNotes"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 VENDOR = "HOLT"
 FINAL_UPM = 1000
-LATIN_TARGET_WIDTH = 550
+LATIN_SCALE = 1.08
+LATIN_SCALED_UPM = round(FINAL_UPM * LATIN_SCALE)
+LATIN_TARGET_WIDTH = round(550 * LATIN_SCALE)
+ITALIC_ANGLE = -11.0
+ITALIC_CARET_RISE = 1000
+ITALIC_CARET_RUN = 194
 REPRODUCIBLE_TIMESTAMP = timestampFromString("Thu Jan  1 00:00:00 2026")
 
 # These shared punctuation and symbol codepoints are much better served by
@@ -75,8 +84,9 @@ CJK_PRIORITY = (
 
 # Source tables stripped before merging so upstream layout/hinting tables with
 # incompatible semantics are never mixed. After merging, the build synthesizes
-# a clean `gasp` table and a minimal `GSUB` (`ccmp` for connected Chinese
-# em-dashes).
+# a clean `gasp` table, a minimal `GSUB` (`ccmp` for connected Chinese
+# em-dashes), and a clean `GPOS` (`chws` + `halt` for consecutive CJK
+# punctuation compression).
 STRIP_SOURCE_TABLES = {
     "BASE",
     "DSIG",
@@ -94,29 +104,33 @@ STRIP_SOURCE_TABLES = {
 
 USE_TYPO_METRICS = 0x80
 WIN_ASCENT = 1160
-WIN_DESCENT = 320
+WIN_DESCENT = 340
 STRIKEOUT_POSITION = 320
 
 
 @dataclass(frozen=True)
 class StyleBuild:
     style: str
+    file_suffix: str
     latin_file: str
     cjk_file: str
     weight_class: int
     bold: bool = False
     italic: bool = False
+    synthesize_oblique: bool = False
 
 
 STYLES = [
     StyleBuild(
         style="Regular",
+        file_suffix="Regular",
         latin_file="CodeNewRoman-Regular.otf",
         cjk_file="ResourceHanRoundedCN-Regular.ttf",
         weight_class=400,
     ),
     StyleBuild(
         style="Bold",
+        file_suffix="Bold",
         latin_file="CodeNewRoman-Bold.otf",
         cjk_file="ResourceHanRoundedCN-Bold.ttf",
         weight_class=700,
@@ -124,10 +138,21 @@ STYLES = [
     ),
     StyleBuild(
         style="Italic",
+        file_suffix="Italic",
         latin_file="CodeNewRoman-Italic.otf",
         cjk_file="ResourceHanRoundedCN-Regular.ttf",
         weight_class=400,
         italic=True,
+    ),
+    StyleBuild(
+        style="Bold Italic",
+        file_suffix="BoldItalic",
+        latin_file="CodeNewRoman-Bold.otf",
+        cjk_file="ResourceHanRoundedCN-Bold.ttf",
+        weight_class=700,
+        bold=True,
+        italic=True,
+        synthesize_oblique=True,
     ),
 ]
 
@@ -302,24 +327,113 @@ def promote_cjk_dash_glyphs(font: TTFont) -> None:
                 table.cmap[codepoint] = target_glyph
 
 
-def prepare_latin(path: Path, keep: set[int]) -> TTFont:
+def extract_rhr_halt_classes(font: TTFont) -> dict[int, tuple[int, int]]:
+    """Extract per-codepoint (XPlacement, XAdvance) offsets from RHR's GPOS `halt`."""
+    cmap = font.getBestCmap()
+    glyph_to_cps: dict[str, list[int]] = {}
+    for cp, glyph_name in cmap.items():
+        glyph_to_cps.setdefault(glyph_name, []).append(cp)
+
+    gpos = font["GPOS"].table
+    lookup_indices = sorted(
+        {
+            lookup_index
+            for feature_record in gpos.FeatureList.FeatureRecord
+            if feature_record.FeatureTag == "halt"
+            for lookup_index in feature_record.Feature.LookupListIndex
+        }
+    )
+    cp_halt: dict[int, tuple[int, int]] = {}
+    for lookup_index in lookup_indices:
+        lookup = gpos.LookupList.Lookup[lookup_index]
+        for subtable in lookup.SubTable:
+            if lookup.LookupType != 1 or not subtable.Coverage:
+                continue
+            for idx, glyph_name in enumerate(subtable.Coverage.glyphs):
+                value = subtable.Value if subtable.Format == 1 else subtable.Value[idx]
+                x_placement = getattr(value, "XPlacement", 0) or 0
+                x_advance = getattr(value, "XAdvance", 0) or 0
+                for cp in glyph_to_cps.get(glyph_name, []):
+                    cp_halt[cp] = (x_placement, x_advance)
+    if not cp_halt:
+        raise RuntimeError("failed to extract GPOS halt rules from CJK source font")
+    return cp_halt
+
+
+def oblique_latin_font(font: TTFont, angle_degrees: float = abs(ITALIC_ANGLE)) -> None:
+    """Slant Latin outlines by +angle_degrees around x-height/2 while keeping box drawing upright."""
+    slope = math.tan(math.radians(angle_degrees))
+    cmap = font.getBestCmap()
+    y_pivot = measure_glyph_ymax(font, "x") / 2.0
+
+    # Match Code New Roman Italic by keeping Box Drawing & Block Elements upright.
+    upright_glyphs = {cmap[cp] for cp in range(0x2500, 0x25A0) if cp in cmap}
+    upright_glyphs.add(".notdef")
+
+    glyf = font["glyf"]
+    hmtx = font["hmtx"].metrics
+    slanted_glyphs: set[str] = set()
+
+    # Pass 1: slant all non-upright simple glyphs around (x, y_pivot).
+    for glyph_name in font.getGlyphOrder():
+        if glyph_name in upright_glyphs:
+            continue
+        glyph = glyf[glyph_name]
+        if glyph.numberOfContours > 0:
+            coords, _end_pts, _flags = glyph.getCoordinates(glyf)
+            for idx, (x, y) in enumerate(coords):
+                coords[idx] = (round(x + (y - y_pivot) * slope), y)
+            glyph.coordinates = coords
+            glyph.recalcBounds(glyf)
+            adv, _lsb = hmtx[glyph_name]
+            hmtx[glyph_name] = (adv, glyph.xMin)
+            slanted_glyphs.add(glyph_name)
+
+    # Pass 2: slant composite component offsets linearly (dx' = dx + dy * slope)
+    # so base letters and diacritics remain aligned.
+    for glyph_name in font.getGlyphOrder():
+        if glyph_name in upright_glyphs:
+            continue
+        glyph = glyf[glyph_name]
+        if glyph.isComposite():
+            changed = False
+            for component in glyph.components:
+                if hasattr(component, "transform"):
+                    raise RuntimeError(f"unexpected transformed composite in oblique synthesis: {glyph_name}")
+                if component.glyphName in slanted_glyphs:
+                    component.x = round(component.x + component.y * slope)
+                    changed = True
+            if changed:
+                glyph.recalcBounds(glyf)
+                adv, _lsb = hmtx[glyph_name]
+                hmtx[glyph_name] = (adv, glyph.xMin)
+
+
+def prepare_latin(path: Path, keep: set[int], synthesize_oblique: bool = False) -> TTFont:
     font = TTFont(path)
     strip_tables(font)
-    if font["head"].unitsPerEm != FINAL_UPM:
-        scale_upem(font, FINAL_UPM)
+    # Scale directly from upstream UPM (2048) to FINAL_UPM * LATIN_SCALE in a
+    # single rounding pass, then stamp FINAL_UPM so Latin glyphs gain the exact
+    # optical scale factor without double-rounding outlines.
+    if font["head"].unitsPerEm != LATIN_SCALED_UPM:
+        scale_upem(font, LATIN_SCALED_UPM)
+    font["head"].unitsPerEm = FINAL_UPM
     normalize_latin_widths(font)
+    if synthesize_oblique:
+        oblique_latin_font(font)
     subset_font(font, keep)
     return font
 
 
-def prepare_cjk(path: Path, keep: set[int]) -> TTFont:
+def prepare_cjk(path: Path, keep: set[int]) -> tuple[TTFont, dict[int, tuple[int, int]]]:
     font = TTFont(path)
+    cp_halt = extract_rhr_halt_classes(font)
     promote_cjk_dash_glyphs(font)
     strip_tables(font)
     if font["head"].unitsPerEm != FINAL_UPM:
         raise AssertionError(f"{path.name} has unexpected UPM {font['head'].unitsPerEm}")
     subset_font(font, keep)
-    return font
+    return font, cp_halt
 
 
 def rebuild_unicode_cmap(font: TTFont) -> None:
@@ -391,12 +505,109 @@ def add_dash_ccmp_gsub(font: TTFont) -> None:
     addOpenTypeFeaturesFromString(font, feature_code, tables=["GSUB"])
 
 
+def add_chws_and_halt_gpos(
+    font: TTFont,
+    cp_halt: dict[int, tuple[int, int]],
+    cjk_keep: set[int],
+) -> None:
+    """Synthesize standard GPOS `chws` (contextual) + `halt` (half-width) features."""
+    cmap = font.getBestCmap()
+    hmtx = font["hmtx"].metrics
+
+    open_glyphs: list[str] = []
+    close_glyphs: list[str] = []
+    mid_glyphs: list[str] = []
+    seen: set[str] = set()
+
+    for cp in sorted(cp_halt):
+        if cp not in cjk_keep or cp not in cmap:
+            continue
+        glyph_name = cmap[cp]
+        if glyph_name in seen:
+            continue
+        if hmtx[glyph_name][0] != FINAL_UPM:
+            continue
+        xp, xa = cp_halt[cp]
+        if xa != -500:
+            continue
+        seen.add(glyph_name)
+        if xp == -500:
+            open_glyphs.append(glyph_name)
+        elif xp == 0:
+            close_glyphs.append(glyph_name)
+        elif xp == -250:
+            mid_glyphs.append(glyph_name)
+
+    if not open_glyphs or not close_glyphs:
+        raise RuntimeError("incomplete GPOS chws punctuation classes")
+
+    lines = [
+        "languagesystem DFLT dflt;",
+        "languagesystem hani dflt;",
+        "languagesystem hani ZHS;",
+        "languagesystem latn dflt;",
+        "",
+        f"@CHWS_OPEN = [{' '.join(open_glyphs)}];",
+        f"@CHWS_CLOSE = [{' '.join(close_glyphs)}];",
+    ]
+    if mid_glyphs:
+        lines.append(f"@CHWS_MID = [{' '.join(mid_glyphs)}];")
+
+    lines.extend(
+        [
+            "",
+            "lookup halt_open {",
+            "    pos @CHWS_OPEN <-500 0 -500 0>;",
+            "} halt_open;",
+            "",
+            "lookup halt_close {",
+            "    pos @CHWS_CLOSE <0 0 -500 0>;",
+            "} halt_close;",
+        ]
+    )
+    if mid_glyphs:
+        lines.extend(
+            [
+                "",
+                "lookup halt_mid {",
+                "    pos @CHWS_MID <-250 0 -500 0>;",
+                "} halt_mid;",
+            ]
+        )
+
+    lines.extend(
+        [
+            "",
+            "feature halt {",
+            "    lookup halt_open;",
+            "    lookup halt_close;",
+            *(["    lookup halt_mid;"] if mid_glyphs else []),
+            "} halt;",
+            "",
+            "feature chws {",
+            "    pos @CHWS_CLOSE' lookup halt_close @CHWS_CLOSE;",
+            "    pos @CHWS_CLOSE' lookup halt_close @CHWS_OPEN;",
+            "    pos @CHWS_OPEN @CHWS_OPEN' lookup halt_open;",
+        ]
+    )
+    if mid_glyphs:
+        lines.extend(
+            [
+                "    pos @CHWS_CLOSE' lookup halt_close @CHWS_MID;",
+                "    pos @CHWS_MID @CHWS_OPEN' lookup halt_open;",
+            ]
+        )
+    lines.extend(["} chws;", ""])
+
+    addOpenTypeFeaturesFromString(font, "\n".join(lines), tables=["GPOS"])
+
+
 def set_name(font: TTFont, name_id: int, value: str) -> None:
     font["name"].setName(value, name_id, 3, 1, 0x409)
 
 
 def update_names(font: TTFont, style: StyleBuild) -> None:
-    postscript_name = f"{FAMILY_COMPACT}-{style.style}"
+    postscript_name = f"{FAMILY_COMPACT}-{style.file_suffix}"
     full_name = FAMILY_NAME if style.style == "Regular" else f"{FAMILY_NAME} {style.style}"
     copyright_notice = (
         "Copyright 2026 Holtwood Rounded Notes contributors. "
@@ -449,6 +660,14 @@ def update_metrics_and_flags(font: TTFont, style: StyleBuild) -> None:
     hhea.descent = descent
     hhea.lineGap = line_gap
     hhea.advanceWidthMax = max(metrics[0] for metrics in font["hmtx"].metrics.values())
+    if style.italic:
+        hhea.caretSlopeRise = ITALIC_CARET_RISE
+        hhea.caretSlopeRun = ITALIC_CARET_RUN
+        hhea.caretOffset = 0
+    else:
+        hhea.caretSlopeRise = 1
+        hhea.caretSlopeRun = 0
+        hhea.caretOffset = 0
 
     os2 = font["OS/2"]
     os2.version = 4
@@ -484,11 +703,12 @@ def update_metrics_and_flags(font: TTFont, style: StyleBuild) -> None:
     head.macStyle = (0x01 if style.bold else 0) | (0x02 if style.italic else 0)
 
     post = font["post"]
-    post.italicAngle = -11.0 if style.italic else 0.0
+    post.italicAngle = ITALIC_ANGLE if style.italic else 0.0
     post.isFixedPitch = 0
 
     panose = os2.panose
     panose.bProportion = 0
+    panose.bLetterForm = 10 if style.italic else 3
 
     gasp = newTable("gasp")
     gasp.version = 1
@@ -508,30 +728,36 @@ def build_style(
     style: StyleBuild,
     latin_keep: set[int],
     cjk_keep: set[int],
-    cjk_cache: dict[str, TTFont],
+    cjk_cache: dict[str, tuple[TTFont, dict[int, tuple[int, int]]]],
 ) -> tuple[Path, dict[str, object]]:
     started = time.monotonic()
     print(f"[{style.style}] prepare latin")
-    latin = prepare_latin(SOURCES / style.latin_file, latin_keep)
+    latin = prepare_latin(
+        SOURCES / style.latin_file,
+        latin_keep,
+        synthesize_oblique=style.synthesize_oblique,
+    )
 
     if style.cjk_file not in cjk_cache:
         print(f"[{style.style}] prepare cjk {style.cjk_file}")
         cjk_cache[style.cjk_file] = prepare_cjk(SOURCES / style.cjk_file, cjk_keep)
-    cjk = cjk_cache[style.cjk_file]
+    cjk, cp_halt = cjk_cache[style.cjk_file]
 
     print(f"[{style.style}] merge")
     merged = Merger().merge([latin, cjk])
 
     rebuild_unicode_cmap(merged)
     add_dash_ccmp_gsub(merged)
+    add_chws_and_halt_gpos(merged, cp_halt, cjk_keep)
     update_names(merged, style)
     update_metrics_and_flags(merged, style)
 
-    output = DIST / f"{FAMILY_COMPACT}-{style.style}.ttf"
+    output = DIST / f"{FAMILY_COMPACT}-{style.file_suffix}.ttf"
     merged.recalcBBoxes = True
     merged.recalcTimestamp = False
     merged.save(output)
     merged.close()
+    latin.close()
 
     elapsed = time.monotonic() - started
     print(f"[{style.style}] wrote {output.relative_to(ROOT)} in {elapsed:.1f}s")
@@ -544,6 +770,207 @@ def build_style(
     }
 
 
+def build_shared_ttc_pair(
+    upright_path: Path,
+    italic_path: Path,
+    latin_keep: set[int],
+) -> tuple[TTFont, TTFont]:
+    """Create an upright + italic TTC face pair sharing one identical CJK `glyf` table."""
+    italic_src = TTFont(italic_path)
+    ttc_upright = TTFont(upright_path)
+    ttc_italic = TTFont(upright_path)
+
+    italic_cmap = italic_src.getBestCmap()
+    italic_glyf = italic_src["glyf"]
+
+    # Collect all italic Latin glyphs and their composite components recursively.
+    italic_latin_glyphs: set[str] = set()
+    queue = [italic_cmap[cp] for cp in sorted(latin_keep) if cp in italic_cmap]
+    while queue:
+        glyph_name = queue.pop()
+        if glyph_name in italic_latin_glyphs:
+            continue
+        italic_latin_glyphs.add(glyph_name)
+        glyph = italic_glyf[glyph_name]
+        if glyph.isComposite():
+            for comp in glyph.components:
+                if comp.glyphName not in italic_latin_glyphs:
+                    queue.append(comp.glyphName)
+
+    ordered_ital = [gn for gn in italic_src.getGlyphOrder() if gn in italic_latin_glyphs]
+    existing_order = list(ttc_upright.getGlyphOrder())
+    existing_set = set(existing_order)
+
+    ital_rename: dict[str, str] = {}
+    for gn in ordered_ital:
+        candidate = f"{gn}.ital"
+        if candidate in existing_set:
+            raise RuntimeError(f"TTC glyph name collision for {candidate}")
+        ital_rename[gn] = candidate
+
+    shared_order = existing_order + [ital_rename[gn] for gn in ordered_ital]
+    if len(shared_order) >= 65535:
+        raise RuntimeError(f"TTC shared glyph count {len(shared_order)} reaches 65535 limit")
+
+    # Pre-clone renamed italic glyphs and metrics so both faces receive identical copies.
+    cloned_glyphs: dict[str, object] = {}
+    cloned_metrics: dict[str, tuple[int, int]] = {}
+    for gn in ordered_ital:
+        new_name = ital_rename[gn]
+        glyph_copy = copy.deepcopy(italic_glyf[gn])
+        if glyph_copy.isComposite():
+            for comp in glyph_copy.components:
+                comp.glyphName = ital_rename[comp.glyphName]
+        cloned_glyphs[new_name] = glyph_copy
+        cloned_metrics[new_name] = italic_src["hmtx"].metrics[gn]
+
+    for face in (ttc_upright, ttc_italic):
+        face.setGlyphOrder(shared_order)
+        glyf = face["glyf"]
+        hmtx = face["hmtx"].metrics
+        for new_name in (ital_rename[gn] for gn in ordered_ital):
+            glyf[new_name] = copy.deepcopy(cloned_glyphs[new_name])
+            hmtx[new_name] = cloned_metrics[new_name]
+        face["maxp"].numGlyphs = len(shared_order)
+
+    # Remap only Latin codepoints in the italic face's cmap to the `.ital` glyphs.
+    merged_italic_cmap = dict(ttc_upright.getBestCmap())
+    for cp in latin_keep:
+        if cp in italic_cmap:
+            merged_italic_cmap[cp] = ital_rename[italic_cmap[cp]]
+    for subtable in ttc_italic["cmap"].tables:
+        if subtable.isUnicode():
+            subtable.cmap = {
+                cp: gn for cp, gn in merged_italic_cmap.items() if subtable.format == 12 or cp <= 0xFFFF
+            }
+    rebuild_unicode_cmap(ttc_italic)
+
+    # Copy italic-specific metadata tables while keeping shared table metrics aligned.
+    for tag in ("name", "OS/2", "post"):
+        ttc_italic[tag] = copy.deepcopy(italic_src[tag])
+
+    shared_adv_max = max(m[0] for m in ttc_upright["hmtx"].metrics.values())
+    ttc_upright["hhea"].advanceWidthMax = shared_adv_max
+
+    ttc_italic["hhea"] = copy.deepcopy(italic_src["hhea"])
+    ttc_italic["hhea"].advanceWidthMax = shared_adv_max
+
+    ttc_italic["head"].macStyle = italic_src["head"].macStyle
+    ttc_italic["head"].created = REPRODUCIBLE_TIMESTAMP
+    ttc_italic["head"].modified = REPRODUCIBLE_TIMESTAMP
+
+    for face in (ttc_upright, ttc_italic):
+        face.recalcBBoxes = True
+        face.recalcTimestamp = False
+
+    italic_src.close()
+    return ttc_upright, ttc_italic
+
+
+def build_ttc(ttf_paths: dict[str, Path], latin_keep: set[int]) -> tuple[Path, dict[str, object]]:
+    started = time.monotonic()
+    print("[TTC] assemble shared-glyf 4-style collection")
+    ttc_regular, ttc_italic = build_shared_ttc_pair(
+        ttf_paths["Regular"], ttf_paths["Italic"], latin_keep
+    )
+    ttc_bold, ttc_bold_italic = build_shared_ttc_pair(
+        ttf_paths["Bold"], ttf_paths["BoldItalic"], latin_keep
+    )
+
+    collection = TTCollection()
+    collection.fonts = [ttc_regular, ttc_bold, ttc_italic, ttc_bold_italic]
+    output = DIST / f"{FAMILY_COMPACT}.ttc"
+    collection.save(output, shareTables=True)
+    collection.close()
+
+    elapsed = time.monotonic() - started
+    print(f"[TTC] wrote {output.relative_to(ROOT)} in {elapsed:.1f}s ({output.stat().st_size:,} bytes)")
+    return output, {
+        "output": str(output.relative_to(ROOT)),
+        "faces": ["Regular", "Bold", "Italic", "Bold Italic"],
+        "sha256": sha256(output),
+        "bytes": output.stat().st_size,
+    }
+
+
+def encode_woff2_file(args: tuple[str, str]) -> tuple[str, str, int]:
+    ttf_str, woff2_str = args
+    ttf_path = Path(ttf_str)
+    woff2_path = Path(woff2_str)
+    font = TTFont(ttf_path)
+    font.flavor = "woff2"
+    font.recalcTimestamp = False
+    font.save(woff2_path)
+    font.close()
+    return str(woff2_path), sha256(woff2_path), woff2_path.stat().st_size
+
+
+def build_woff2_and_css(ttf_paths: dict[str, Path]) -> tuple[list[dict[str, object]], dict[str, object]]:
+    started = time.monotonic()
+    print("[WOFF2] encode 4 web fonts in parallel")
+    jobs = [
+        (str(ttf_paths[style.file_suffix]), str(DIST / f"{FAMILY_COMPACT}-{style.file_suffix}.woff2"))
+        for style in STYLES
+    ]
+    max_workers = min(len(jobs), os.cpu_count() or 1)
+    with ProcessPoolExecutor(max_workers=max_workers) as pool:
+        results = list(pool.map(encode_woff2_file, jobs))
+
+    woff2_records = []
+    for style, (woff2_str, digest, size) in zip(STYLES, results):
+        woff2_path = Path(woff2_str)
+        woff2_records.append(
+            {
+                "style": style.style,
+                "output": str(woff2_path.relative_to(ROOT)),
+                "sha256": digest,
+                "bytes": size,
+            }
+        )
+    elapsed = time.monotonic() - started
+    total_bytes = sum(rec["bytes"] for rec in woff2_records)
+    print(f"[WOFF2] wrote 4 woff2 files in {elapsed:.1f}s (total {total_bytes:,} bytes)")
+
+    css_blocks = [
+        "/* Holtwood Rounded Notes - Web / SiYuan / Trilium @font-face stylesheet */",
+        "",
+    ]
+    for style in STYLES:
+        font_style = "italic" if style.italic else "normal"
+        css_blocks.append(
+            "\n".join(
+                [
+                    "@font-face {",
+                    f'  font-family: "{FAMILY_NAME}";',
+                    f'  src: url("./{FAMILY_COMPACT}-{style.file_suffix}.woff2") format("woff2");',
+                    f"  font-weight: {style.weight_class};",
+                    f"  font-style: {font_style};",
+                    "  font-display: swap;",
+                    "}",
+                    "",
+                ]
+            )
+        )
+    css_blocks.append(
+        "\n".join(
+            [
+                "/* Optional: enable contextual CJK punctuation compression on older Chromium/Electron */",
+                "/* body { text-spacing-trim: normal; font-feature-settings: \"chws\"; } */",
+                "",
+            ]
+        )
+    )
+    css_path = DIST / "holtwood-rounded-notes.css"
+    css_path.write_text("\n".join(css_blocks), encoding="utf-8")
+    css_record = {
+        "output": str(css_path.relative_to(ROOT)),
+        "sha256": sha256(css_path),
+        "bytes": css_path.stat().st_size,
+    }
+    print(f"[CSS] wrote {css_path.relative_to(ROOT)}")
+    return woff2_records, css_record
+
+
 def main() -> int:
     require_sources()
     DIST.mkdir(exist_ok=True)
@@ -551,22 +978,32 @@ def main() -> int:
     latin_keep, cjk_keep, active_cjk_priority, ownership_stats = compute_unicode_ownership()
     print("unicode ownership:", ownership_stats)
 
-    cjk_cache: dict[str, TTFont] = {}
+    cjk_cache: dict[str, tuple[TTFont, dict[int, tuple[int, int]]]] = {}
+    ttf_paths: dict[str, Path] = {}
     outputs = []
     for style in STYLES:
         output, record = build_style(style, latin_keep, cjk_keep, cjk_cache)
+        ttf_paths[style.file_suffix] = output
         outputs.append(record)
 
-    for font in cjk_cache.values():
+    for font, _cp_halt in cjk_cache.values():
         font.close()
+
+    _ttc_path, ttc_record = build_ttc(ttf_paths, latin_keep)
+    woff2_records, css_record = build_woff2_and_css(ttf_paths)
 
     input_files = sorted({style.latin_file for style in STYLES} | {style.cjk_file for style in STYLES})
     manifest = {
         "family": FAMILY_NAME,
         "version": VERSION,
         "final_upm": FINAL_UPM,
+        "latin_scale": LATIN_SCALE,
         "latin_target_width": LATIN_TARGET_WIDTH,
-        "width_policy": "natural fallback widths; no enforced 1:2 terminal grid",
+        "width_policy": "natural fallback widths with 1.08x Latin optical scaling; no enforced 1:2 terminal grid",
+        "opentype_features": {
+            "GSUB": ["ccmp"],
+            "GPOS": ["chws", "halt"],
+        },
         "cjk_priority_codepoints": sorted(f"U+{cp:04X}" for cp in active_cjk_priority),
         "unicode_ownership": ownership_stats,
         "inputs": {
@@ -577,6 +1014,9 @@ def main() -> int:
             for name in input_files
         },
         "outputs": outputs,
+        "ttc_output": ttc_record,
+        "woff2_outputs": woff2_records,
+        "css_output": css_record,
     }
     manifest_path = DIST / "build-manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

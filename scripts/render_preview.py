@@ -18,10 +18,12 @@ SAMPLES = [
     "中文圆体测试：笔记、摘录、待办与知识库。",
     "Mixed line: const note = \"中英混排\"; // fallback inside one font",
     "标点测试：“中文引号” ‘单引号’ —— 破折号 …… 省略号 · 间隔号",
-    "全角标点：，。；：？！（）《》〈〉【】、",
+    "连续标点：“参考《排版规范》（第二版），详见【附录】。”（见《示例》）",
     "常用符号：①②③ ❶❷ → ← × ÷ ± ■ □ ● ○ ♥ ♪",
     "Markdown: | 中文列 | English column | 备注 |",
 ]
+
+PREVIEW_FEATURES = ["chws"]
 
 HTML = """<!doctype html>
 <html lang="zh-CN">
@@ -48,6 +50,12 @@ HTML = """<!doctype html>
   font-weight: 400;
   font-style: italic;
 }
+@font-face {
+  font-family: "Holtwood Rounded Notes";
+  src: url("../dist/HoltwoodRoundedNotes-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+}
 :root { color-scheme: light; }
 body {
   margin: 32px auto;
@@ -56,6 +64,8 @@ body {
   color: #17191f;
   background: #f7f7f4;
   font-family: "Holtwood Rounded Notes", sans-serif;
+  text-spacing-trim: normal;
+  font-feature-settings: "chws";
 }
 section {
   margin: 0 0 24px;
@@ -83,11 +93,13 @@ code { font-family: inherit; }
 <div class="sample">中文圆体测试：笔记、摘录、待办与知识库。</div>
 <div class="sample">Mixed line: const note = "中英混排"; // fallback inside one font</div>
 <div class="sample">标点测试：“中文引号” ‘单引号’ —— 破折号 …… 省略号 · 间隔号</div>
-<div class="sample">全角标点：，。；：？！（）《》〈〉【】、</div>
+<div class="sample">连续标点：“参考《排版规范》（第二版），详见【附录】。”（见《示例》）</div>
 <div class="sample">常用符号：①②③ ❶❷ → ← × ÷ ± ■ □ ● ○ ♥ ♪</div>
 <div class="sample"><del>删除线测试：中文与 English strikeout alignment</del></div>
+<div class="sample">普通正文穿插 <strong>加粗中文重点</strong> 与 <strong>Bold English 0123456789</strong> 行内对比。</div>
 <div class="sample"><strong>Bold 粗体：中文圆体测试 0123456789</strong></div>
 <div class="sample"><em>Italic 斜体：English italic with 中文正体</em></div>
+<div class="sample"><strong><em>Bold Italic 粗斜体：Bold italic Latin with 粗体中文正体</em></strong></div>
 </section>
 <section class="fixed-leading">
 <h2>line-height: 1.5</h2>
@@ -104,16 +116,17 @@ def render_png() -> Path:
     regular = DIST / f"{FAMILY_COMPACT}-Regular.ttf"
     bold = DIST / f"{FAMILY_COMPACT}-Bold.ttf"
     italic = DIST / f"{FAMILY_COMPACT}-Italic.ttf"
-    for path in (regular, bold, italic):
+    bold_italic = DIST / f"{FAMILY_COMPACT}-BoldItalic.ttf"
+    for path in (regular, bold, italic, bold_italic):
         if not path.exists():
             raise FileNotFoundError(path)
 
     size = 30
     margin = 34
-    label_width = 120
+    label_width = 148
     line_gap = 16
-    width = 1680
-    row_count = len(SAMPLES) + 2
+    width = 1720
+    row_count = len(SAMPLES) + 3
     height = margin * 2 + row_count * (size + line_gap)
 
     image = Image.new("RGB", (width, height), "#fbfbf8")
@@ -122,21 +135,44 @@ def render_png() -> Path:
         "Regular": ImageFont.truetype(str(regular), size),
         "Bold": ImageFont.truetype(str(bold), size),
         "Italic": ImageFont.truetype(str(italic), size),
+        "Bold Italic": ImageFont.truetype(str(bold_italic), size),
     }
     label_font = ImageFont.truetype(str(regular), 18)
 
     y = margin
     for text in SAMPLES:
         draw.text((margin, y + 5), "Regular", fill="#777", font=label_font)
-        draw.text((margin + label_width, y), text, fill="#15171c", font=fonts["Regular"])
+        draw.text((margin + label_width, y), text, fill="#15171c", font=fonts["Regular"], features=PREVIEW_FEATURES)
         y += size + line_gap
 
     draw.text((margin, y + 5), "Bold", fill="#777", font=label_font)
-    draw.text((margin + label_width, y), "Bold 粗体：中文圆体测试 0123456789 == !=", fill="#15171c", font=fonts["Bold"])
+    draw.text(
+        (margin + label_width, y),
+        "Bold 粗体：中文圆体测试 0123456789 == !=",
+        fill="#15171c",
+        font=fonts["Bold"],
+        features=PREVIEW_FEATURES,
+    )
     y += size + line_gap
 
     draw.text((margin, y + 5), "Italic", fill="#777", font=label_font)
-    draw.text((margin + label_width, y), "Italic 斜体：English italic with 中文正体 0123456789", fill="#15171c", font=fonts["Italic"])
+    draw.text(
+        (margin + label_width, y),
+        "Italic 斜体：English italic with 中文正体 0123456789",
+        fill="#15171c",
+        font=fonts["Italic"],
+        features=PREVIEW_FEATURES,
+    )
+    y += size + line_gap
+
+    draw.text((margin, y + 5), "Bold Italic", fill="#777", font=label_font)
+    draw.text(
+        (margin + label_width, y),
+        "Bold Italic 粗斜体：Bold italic Latin with 粗体中文正体 0123456789",
+        fill="#15171c",
+        font=fonts["Bold Italic"],
+        features=PREVIEW_FEATURES,
+    )
 
     output = PREVIEW / "holtwood-rounded-notes-preview.png"
     image.save(output, optimize=True)
@@ -162,7 +198,7 @@ def render_small_sizes() -> Path:
     for size in sizes:
         font = ImageFont.truetype(str(font_path), size)
         for text in texts:
-            draw.text((margin, y), f"{size}px {text}", fill="#111", font=font)
+            draw.text((margin, y), f"{size}px {text}", fill="#111", font=font, features=PREVIEW_FEATURES)
             y += size + line_gap
 
     output = PREVIEW / "holtwood-rounded-notes-small-sizes.png"

@@ -13,40 +13,38 @@ A personal composite notes font and reproducible build pipeline: Code New Roman 
 - 汉字、中文标点和全角字符来自 Resource Han Rounded CN。
 - 不强制中英 `2:1` 宽度，保留自然 fallback 比例。
 - 不包含 Nerd Font 图标。
-- 提供 Regular、Bold、Italic 三个静态 TTF。
-- Italic 中英文为斜体，中文保持正体。
+- 提供完整的 **Regular、Bold、Italic、Bold Italic** 四字型，同时发布桌面合并版 `.ttc`、独立 `.ttf` 和 Web 同步版 `.woff2`。
+- Italic 与 Bold Italic 中英文为斜体（`-11°`），中文保持正体，避免 `***粗斜体***` 时中文被强制拉斜。
 - 中文常用的 `——`（支持无缝 2-em / 3-em 连字）、`……`、弯引号、间隔号以及 `①–⑳`、`→←`、`×÷±`、`■□●○` 等高频符号优先使用中文侧字形。
+- 拉丁字形做了 `1.08×` 光学放大，使中英视觉高度与粗细更协调。
+- 支持标准 OpenType `chws` / `halt` 连续中文标点压缩（现代 Chromium / Electron / Safari 默认生效，不改变独立标点全角宽度）。
 
 ## 下载
 
 编译好的字体不直接提交在 git 仓库中，请从 [GitHub Releases](../../releases) 下载：
 
-- `HoltwoodRoundedNotes-Regular.ttf`
-- `HoltwoodRoundedNotes-Bold.ttf`
-- `HoltwoodRoundedNotes-Italic.ttf`
-- `HoltwoodRoundedNotes-v0.1.0.zip`
-- `SHA256SUMS.txt`
-
-每个 TTF 约 14MB，因为保留了完整的中文覆盖。
+- **桌面端推荐（单文件四字型，共享汉字表约 28MB）**：`HoltwoodRoundedNotes-v0.2.0-desktop-ttc.zip`（内含 `HoltwoodRoundedNotes.ttc`）
+- **独立 TTF（适用于仅识别 `.ttf` 的软件）**：`HoltwoodRoundedNotes-v0.2.0-ttf.zip`（4 个独立 `.ttf`，单个约 14MB）
+- **Web / 多端同步推荐（压缩率约 34%，单个约 4.8MB）**：`HoltwoodRoundedNotes-v0.2.0-woff2.zip`（4 个 `.woff2` + 开箱即用的 `holtwood-rounded-notes.css`）
+- **校验和**：`SHA256SUMS.txt`
 
 ## 安装
 
 ### Windows
 
-1. 下载并解压 release zip，或下载三个独立 TTF。
-2. 选中三个 `.ttf` 文件。
-3. 右键选择“安装”或“为所有用户安装”。
-4. 重启笔记软件。
+1. 推荐下载并解压 `desktop-ttc.zip`（单文件 `HoltwoodRoundedNotes.ttc`），或下载 `ttf.zip` 解压得到 4 个 `.ttf`。
+2. 选中字体文件，右键选择“安装”或“为所有用户安装”。
+3. 重启笔记软件。
 
 ### macOS
 
-双击 `.ttf` 文件，通过 Font Book 安装，然后重启笔记软件。
+双击 `HoltwoodRoundedNotes.ttc`（或 4 个 `.ttf`），通过 Font Book 安装，然后重启笔记软件。
 
 ### Linux
 
 ```bash
 mkdir -p ~/.local/share/fonts/holtwood-rounded-notes
-cp HoltwoodRoundedNotes-*.ttf ~/.local/share/fonts/holtwood-rounded-notes/
+cp HoltwoodRoundedNotes.ttc ~/.local/share/fonts/holtwood-rounded-notes/
 fc-cache -f
 ```
 
@@ -90,7 +88,7 @@ Windows 桌面端进入：
 
 选择 `Holtwood Rounded Notes`。
 
-如果需要在多端同步字体，可以把三个 TTF 放到思源工作空间的 `data/plugins/fonts/`，再用 CSS 代码片段通过 `@font-face` 加载。
+如果需要在多端同步字体，推荐下载 `woff2.zip`，把 4 个 `.woff2` 和附带的 `holtwood-rounded-notes.css` 放到思源工作空间的 `data/plugins/fonts/`（总大小不到 20MB，比 4 个 TTF 节省约 65%），再用 CSS 代码片段导入。
 
 ## 自行构建
 
@@ -122,30 +120,32 @@ make package
 
 | 项目 | 当前值 |
 | --- | --- |
-| 输出格式 | static TrueType TTF |
+| 输出格式 | static TTF / 共享字形桌面 TTC / Web WOFF2 |
+| 字型覆盖 | Regular, Bold, Italic, Bold Italic（英斜 `-11°` / 中正） |
 | UPM | 1000 |
-| ASCII 宽度 | 550 units |
+| 拉丁光学缩放 | 1.08×（capHeight 689, xHeight 529） |
+| ASCII 宽度 | 594 units |
 | 中文全角宽度 | 1000 units |
-| 中英宽度比 | 约 1.818:1 |
+| 中英宽度比 | 约 1.684:1 |
 | hhea / typo metrics | ascent 920, descent -251, lineGap 0（开启 `USE_TYPO_METRICS`） |
-| Windows 裁切边界 | usWinAscent 1160, usWinDescent 320 |
+| Windows 裁切边界 | usWinAscent 1160, usWinDescent 340 |
 | 删除线位置 | y = 320 |
 | 渲染平滑 | `gasp` v1 (`0xFFFF -> 0x000A`，灰度 + ClearType 对称平滑) |
-| 最小 OpenType 特性 | `GSUB ccmp`（`——` / `———` 无缝居中破折号） |
-| 字体版本 | 0.1.0 |
+| OpenType 特性 | `GSUB ccmp`（`——` / `———` 无缝破折号）；`GPOS chws` / `halt`（连续标点压缩） |
+| 字体版本 | 0.2.0 |
 
 `——`、`……`、`·`、弯引号、`U+2003` 全角空格，以及带圈数字（`①–⑳`、`❶–❿`）、箭头（`←↑→↓↔↕`）、常用几何/算术符号等重叠码位优先使用 Resource Han Rounded；制表符与方块字符保留在 Code New Roman 侧以贴合代码块对齐。详细规则见 `scripts/build.py`。
 
 ## 当前边界
 
-这是基于 v0.1.0 的首批精修版本，仍保留以下范围边界：
+v0.2.0 已具备四字型、光学比例、破折号连字、`chws` 连续标点压缩以及 TTC / WOFF2 分发格式，仍保留以下范围边界：
 
 - 不包含 Nerd Font 图标。
-- 不包含 Bold Italic；应用会对粗斜体做合成。
+- Bold Italic 英文由 `CodeNewRoman-Bold` 程控斜切 `-11°` 合成（制表符与中文保持正体）。
 - 不做严格终端等宽网格。
 - 不做竖排 OpenType 特性。
 - 当前为 unhinted 版本（已配置 `gasp` 对称平滑）；低 DPI 小字号表现仍可按需单独调优。
-- 除 `GSUB ccmp` 破折号连字外，高级 GSUB/GPOS（如 `chws` 连续标点压缩）、竖排度量尚未合并。
+- 除 `GSUB ccmp` 破折号连字与 `GPOS chws` / `halt` 连续标点压缩外，竖排度量和其他高级特性尚未合并。
 
 ## 项目结构
 

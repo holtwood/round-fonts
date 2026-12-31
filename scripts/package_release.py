@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 LICENSES = ROOT / "licenses"
 FAMILY_COMPACT = "HoltwoodRoundedNotes"
-STYLES = ["Regular", "Bold", "Italic"]
+STYLES = ["Regular", "Bold", "Italic", "BoldItalic"]
 FIXED_ZIP_DATE = (2026, 1, 1, 0, 0, 0)
 
 
@@ -32,6 +32,21 @@ def add_file(archive: zipfile.ZipFile, source: Path, arcname: str) -> None:
     archive.writestr(info, source.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 
 
+def write_archive(
+    zip_path: Path,
+    payloads: list[Path],
+    license_files: list[Path],
+    manifest_path: Path,
+) -> None:
+    with zipfile.ZipFile(zip_path, "w") as archive:
+        for item in payloads:
+            add_file(archive, item, item.name)
+        add_file(archive, ROOT / "LICENSE", "LICENSE")
+        for license_file in license_files:
+            add_file(archive, license_file, f"licenses/{license_file.name}")
+        add_file(archive, manifest_path, "build-manifest.json")
+
+
 def main() -> int:
     manifest_path = DIST / "build-manifest.json"
     if not manifest_path.exists():
@@ -39,32 +54,43 @@ def main() -> int:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     version = manifest["version"]
 
-    fonts = [DIST / f"{FAMILY_COMPACT}-{style}.ttf" for style in STYLES]
+    ttfs = [DIST / f"{FAMILY_COMPACT}-{style}.ttf" for style in STYLES]
+    ttc = DIST / f"{FAMILY_COMPACT}.ttc"
+    woff2s = [DIST / f"{FAMILY_COMPACT}-{style}.woff2" for style in STYLES]
+    css = DIST / "holtwood-rounded-notes.css"
     license_files = sorted(LICENSES.glob("*.txt"))
-    missing = [str(path.relative_to(ROOT)) for path in fonts if not path.exists()]
+
+    required = ttfs + [ttc] + woff2s + [css]
+    missing = [str(path.relative_to(ROOT)) for path in required if not path.exists()]
     if missing:
         raise RuntimeError("missing font outputs: " + ", ".join(missing))
     if not license_files:
         raise RuntimeError("no license text files found")
 
-    zip_path = DIST / f"{FAMILY_COMPACT}-v{version}.zip"
-    with zipfile.ZipFile(zip_path, "w") as archive:
-        for font in fonts:
-            add_file(archive, font, font.name)
-        add_file(archive, ROOT / "LICENSE", "LICENSE")
-        for license_file in license_files:
-            add_file(archive, license_file, f"licenses/{license_file.name}")
-        add_file(archive, manifest_path, "build-manifest.json")
+    # Remove stale zip archives from older versions before packaging.
+    for old_zip in DIST.glob(f"{FAMILY_COMPACT}-v*.zip"):
+        old_zip.unlink()
+
+    ttc_zip = DIST / f"{FAMILY_COMPACT}-v{version}-desktop-ttc.zip"
+    ttf_zip = DIST / f"{FAMILY_COMPACT}-v{version}-ttf.zip"
+    woff2_zip = DIST / f"{FAMILY_COMPACT}-v{version}-woff2.zip"
+
+    write_archive(ttc_zip, [ttc], license_files, manifest_path)
+    write_archive(ttf_zip, ttfs, license_files, manifest_path)
+    write_archive(woff2_zip, woff2s + [css], license_files, manifest_path)
 
     checksums_path = DIST / "SHA256SUMS.txt"
-    checksum_targets = sorted(fonts, key=lambda path: path.name) + [zip_path]
+    checksum_targets = sorted(
+        ttfs + [ttc] + woff2s + [css, ttc_zip, ttf_zip, woff2_zip],
+        key=lambda path: path.name,
+    )
     checksums_path.write_text(
         "".join(f"{sha256(path)}  {path.name}\n" for path in checksum_targets),
         encoding="utf-8",
     )
 
-    print(f"wrote {zip_path.relative_to(ROOT)}")
-    print(f"wrote {checksums_path.relative_to(ROOT)}")
+    for path in (ttc_zip, ttf_zip, woff2_zip, checksums_path):
+        print(f"wrote {path.relative_to(ROOT)}")
     return 0
 
 

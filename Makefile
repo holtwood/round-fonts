@@ -21,4 +21,4 @@ package: check
 	uv run scripts/package_release.py
 
 clean:
-	rm -f dist/*.ttf dist/*.zip dist/SHA256SUMS.txt dist/build-manifest.json preview/holtwood-rounded-notes-*.png
+	rm -f dist/*.ttf dist/*.ttc dist/*.woff2 dist/*.css dist/*.zip dist/SHA256SUMS.txt dist/build-manifest.json preview/holtwood-rounded-notes-*.png

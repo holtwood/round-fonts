@@ -7,5 +7,8 @@ sources/*.otf
 sources/*.ttf
 sources/*.7z
 dist/*.ttf
+dist/*.ttc
+dist/*.woff2
+dist/*.css
 dist/*.zip
 dist/SHA256SUMS.txt

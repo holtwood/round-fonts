@@ -1,5 +1,7 @@
 *.ttf binary
+*.ttc binary
 *.otf binary
+*.woff2 binary
 *.png binary
 *.7z binary
 *.zip binary

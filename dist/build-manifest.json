@@ -1,9 +1,19 @@
 {
   "family": "Holtwood Rounded Notes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "final_upm": 1000,
-  "latin_target_width": 550,
-  "width_policy": "natural fallback widths; no enforced 1:2 terminal grid",
+  "latin_scale": 1.08,
+  "latin_target_width": 594,
+  "width_policy": "natural fallback widths with 1.08x Latin optical scaling; no enforced 1:2 terminal grid",
+  "opentype_features": {
+    "GSUB": [
+      "ccmp"
+    ],
+    "GPOS": [
+      "chws",
+      "halt"
+    ]
+  },
   "cjk_priority_codepoints": [
     "U+00A7",
     "U+00B1",
@@ -126,41 +136,104 @@
     {
       "style": {
         "style": "Regular",
+        "file_suffix": "Regular",
         "latin_file": "CodeNewRoman-Regular.otf",
         "cjk_file": "ResourceHanRoundedCN-Regular.ttf",
         "weight_class": 400,
         "bold": false,
-        "italic": false
+        "italic": false,
+        "synthesize_oblique": false
       },
       "output": "dist/HoltwoodRoundedNotes-Regular.ttf",
-      "sha256": "9c662c7235bbd9a12385300539ea0296f491a15ff4ff6c219cb5a1d56c9919f0",
-      "bytes": 14336124
+      "sha256": "acf457a318b82d6c3239e0f9ba498fef826ab2e1c7d1a37d57879c8be15186d8",
+      "bytes": 14336908
     },
     {
       "style": {
         "style": "Bold",
+        "file_suffix": "Bold",
         "latin_file": "CodeNewRoman-Bold.otf",
         "cjk_file": "ResourceHanRoundedCN-Bold.ttf",
         "weight_class": 700,
         "bold": true,
-        "italic": false
+        "italic": false,
+        "synthesize_oblique": false
       },
       "output": "dist/HoltwoodRoundedNotes-Bold.ttf",
-      "sha256": "3aed0a64824d5c71bb32ee0cf023bdfec98037a0db9a2fb40957648c1a81b7eb",
-      "bytes": 13658528
+      "sha256": "98a3daf7b8a120c490c252aee7c66d37c3b8950f11f5779895d27b713e1a9f76",
+      "bytes": 13659336
     },
     {
       "style": {
         "style": "Italic",
+        "file_suffix": "Italic",
         "latin_file": "CodeNewRoman-Italic.otf",
         "cjk_file": "ResourceHanRoundedCN-Regular.ttf",
         "weight_class": 400,
         "bold": false,
-        "italic": true
+        "italic": true,
+        "synthesize_oblique": false
       },
       "output": "dist/HoltwoodRoundedNotes-Italic.ttf",
-      "sha256": "b3f386030b86b33ab73bb2315c51c10eaffcf05ae0d9dcea7bf60268d409b63a",
-      "bytes": 14341676
+      "sha256": "56b23c2e5164ea383f886375651a87924364b4a57201b9a6e2d7623e84fa3855",
+      "bytes": 14342360
+    },
+    {
+      "style": {
+        "style": "Bold Italic",
+        "file_suffix": "BoldItalic",
+        "latin_file": "CodeNewRoman-Bold.otf",
+        "cjk_file": "ResourceHanRoundedCN-Bold.ttf",
+        "weight_class": 700,
+        "bold": true,
+        "italic": true,
+        "synthesize_oblique": true
+      },
+      "output": "dist/HoltwoodRoundedNotes-BoldItalic.ttf",
+      "sha256": "5b4485f6160eae57feb3495dd6ea7045b71452169ca8f9c786780ced69495b36",
+      "bytes": 13665724
     }
-  ]
+  ],
+  "ttc_output": {
+    "output": "dist/HoltwoodRoundedNotes.ttc",
+    "faces": [
+      "Regular",
+      "Bold",
+      "Italic",
+      "Bold Italic"
+    ],
+    "sha256": "65970ed6a69037586753d3694f1f9fb4217e147fa4d96bb861b761785f7c7ae0",
+    "bytes": 28391004
+  },
+  "woff2_outputs": [
+    {
+      "style": "Regular",
+      "output": "dist/HoltwoodRoundedNotes-Regular.woff2",
+      "sha256": "2932e52e0df3e683b01ec42f8fb8224f83355fe44ff4e927f9a425ee82f650ae",
+      "bytes": 4890600
+    },
+    {
+      "style": "Bold",
+      "output": "dist/HoltwoodRoundedNotes-Bold.woff2",
+      "sha256": "b720afbf37d9c1a4be7bbe8d2c9a2b31b2ec5282bc89adaae3969f2a54e1b57a",
+      "bytes": 4991796
+    },
+    {
+      "style": "Italic",
+      "output": "dist/HoltwoodRoundedNotes-Italic.woff2",
+      "sha256": "b874e6e4e5e4001ee183c178330edd2ce8a3e2960f70c4e89803506db68aaa8b",
+      "bytes": 4894688
+    },
+    {
+      "style": "Bold Italic",
+      "output": "dist/HoltwoodRoundedNotes-BoldItalic.woff2",
+      "sha256": "e8fafc6607bc6f577125ad8a2b958030d0d1796693dc6b8117e5fc7057fcfb63",
+      "bytes": 4997776
+    }
+  ],
+  "css_output": {
+    "output": "dist/holtwood-rounded-notes.css",
+    "sha256": "ddbc197b94f0426d8aebabdcc3f8fd4dbcdeb0705de550c87c8a193cb367c643",
+    "bytes": 994
+  }
 }

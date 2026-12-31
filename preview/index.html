@@ -23,6 +23,12 @@
   font-weight: 400;
   font-style: italic;
 }
+@font-face {
+  font-family: "Holtwood Rounded Notes";
+  src: url("../dist/HoltwoodRoundedNotes-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+}
 :root { color-scheme: light; }
 body {
   margin: 32px auto;
@@ -31,6 +37,8 @@ body {
   color: #17191f;
   background: #f7f7f4;
   font-family: "Holtwood Rounded Notes", sans-serif;
+  text-spacing-trim: normal;
+  font-feature-settings: "chws";
 }
 section {
   margin: 0 0 24px;
@@ -58,11 +66,13 @@ code { font-family: inherit; }
 <div class="sample">中文圆体测试：笔记、摘录、待办与知识库。</div>
 <div class="sample">Mixed line: const note = "中英混排"; // fallback inside one font</div>
 <div class="sample">标点测试：“中文引号” ‘单引号’ —— 破折号 …… 省略号 · 间隔号</div>
-<div class="sample">全角标点：，。；：？！（）《》〈〉【】、</div>
+<div class="sample">连续标点：“参考《排版规范》（第二版），详见【附录】。”（见《示例》）</div>
 <div class="sample">常用符号：①②③ ❶❷ → ← × ÷ ± ■ □ ● ○ ♥ ♪</div>
 <div class="sample"><del>删除线测试：中文与 English strikeout alignment</del></div>
+<div class="sample">普通正文穿插 <strong>加粗中文重点</strong> 与 <strong>Bold English 0123456789</strong> 行内对比。</div>
 <div class="sample"><strong>Bold 粗体：中文圆体测试 0123456789</strong></div>
 <div class="sample"><em>Italic 斜体：English italic with 中文正体</em></div>
+<div class="sample"><strong><em>Bold Italic 粗斜体：Bold italic Latin with 粗体中文正体</em></strong></div>
 </section>
 <section class="fixed-leading">
 <h2>line-height: 1.5</h2>
