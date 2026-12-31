@@ -15,7 +15,7 @@ A personal composite notes font and reproducible build pipeline: Code New Roman 
 - 不包含 Nerd Font 图标。
 - 提供 Regular、Bold、Italic 三个静态 TTF。
 - Italic 中英文为斜体，中文保持正体。
-- 中文常用的 `——`、`……`、弯引号和间隔号优先使用中文侧字形。
+- 中文常用的 `——`（支持无缝 2-em / 3-em 连字）、`……`、弯引号、间隔号以及 `①–⑳`、`→←`、`×÷±`、`■□●○` 等高频符号优先使用中文侧字形。
 
 ## 下载
 
@@ -127,21 +127,25 @@ make package
 | ASCII 宽度 | 550 units |
 | 中文全角宽度 | 1000 units |
 | 中英宽度比 | 约 1.818:1 |
-| hhea / typo metrics | ascent 920, descent -251, lineGap 0 |
+| hhea / typo metrics | ascent 920, descent -251, lineGap 0（开启 `USE_TYPO_METRICS`） |
+| Windows 裁切边界 | usWinAscent 1160, usWinDescent 320 |
+| 删除线位置 | y = 320 |
+| 渲染平滑 | `gasp` v1 (`0xFFFF -> 0x000A`，灰度 + ClearType 对称平滑) |
+| 最小 OpenType 特性 | `GSUB ccmp`（`——` / `———` 无缝居中破折号） |
 | 字体版本 | 0.1.0 |
 
-`——`、`……`、`·`、弯引号等重叠标点优先使用 Resource Han Rounded。详细规则见 `scripts/build.py`。
+`——`、`……`、`·`、弯引号、`U+2003` 全角空格，以及带圈数字（`①–⑳`、`❶–❿`）、箭头（`←↑→↓↔↕`）、常用几何/算术符号等重叠码位优先使用 Resource Han Rounded；制表符与方块字符保留在 Code New Roman 侧以贴合代码块对齐。详细规则见 `scripts/build.py`。
 
 ## 当前边界
 
-这是 v0.1.0，不是最终精修版：
+这是基于 v0.1.0 的首批精修版本，仍保留以下范围边界：
 
 - 不包含 Nerd Font 图标。
 - 不包含 Bold Italic；应用会对粗斜体做合成。
 - 不做严格终端等宽网格。
 - 不做竖排 OpenType 特性。
-- 当前为 unhinted 版本；低 DPI 小字号表现仍可按需单独调优。
-- 高级 GSUB/GPOS、竖排度量和复杂标点压缩没有合并。
+- 当前为 unhinted 版本（已配置 `gasp` 对称平滑）；低 DPI 小字号表现仍可按需单独调优。
+- 除 `GSUB ccmp` 破折号连字外，高级 GSUB/GPOS（如 `chws` 连续标点压缩）、竖排度量尚未合并。
 
 ## 项目结构
 

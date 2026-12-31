@@ -5,22 +5,100 @@
   "latin_target_width": 550,
   "width_policy": "natural fallback widths; no enforced 1:2 terminal grid",
   "cjk_priority_codepoints": [
+    "U+00A7",
+    "U+00B1",
+    "U+00B6",
     "U+00B7",
+    "U+00D7",
+    "U+00F7",
+    "U+2003",
     "U+2014",
     "U+2015",
+    "U+2016",
     "U+2018",
     "U+2019",
     "U+201C",
     "U+201D",
-    "U+2026"
+    "U+2020",
+    "U+2021",
+    "U+2022",
+    "U+2026",
+    "U+2030",
+    "U+2190",
+    "U+2191",
+    "U+2192",
+    "U+2193",
+    "U+2194",
+    "U+2195",
+    "U+2460",
+    "U+2461",
+    "U+2462",
+    "U+2463",
+    "U+2464",
+    "U+2465",
+    "U+2466",
+    "U+2467",
+    "U+2468",
+    "U+2469",
+    "U+246A",
+    "U+246B",
+    "U+246C",
+    "U+246D",
+    "U+246E",
+    "U+246F",
+    "U+2470",
+    "U+2471",
+    "U+2472",
+    "U+2473",
+    "U+24EA",
+    "U+24EB",
+    "U+24EC",
+    "U+24ED",
+    "U+24EE",
+    "U+24EF",
+    "U+24F0",
+    "U+24F1",
+    "U+24F2",
+    "U+24F3",
+    "U+24F4",
+    "U+24FF",
+    "U+25A0",
+    "U+25A1",
+    "U+25AA",
+    "U+25AB",
+    "U+25B2",
+    "U+25BC",
+    "U+25CA",
+    "U+25CB",
+    "U+25CC",
+    "U+25CF",
+    "U+25E6",
+    "U+2640",
+    "U+2642",
+    "U+2660",
+    "U+2663",
+    "U+2665",
+    "U+2666",
+    "U+266A",
+    "U+266B",
+    "U+2776",
+    "U+2777",
+    "U+2778",
+    "U+2779",
+    "U+277A",
+    "U+277B",
+    "U+277C",
+    "U+277D",
+    "U+277E",
+    "U+277F"
   ],
   "unicode_ownership": {
     "latin_source_cmap": 2215,
     "cjk_source_cmap": 30887,
     "overlap": 634,
-    "cjk_priority": 8,
-    "latin_keep": 2207,
-    "cjk_keep": 30261
+    "cjk_priority": 86,
+    "latin_keep": 2129,
+    "cjk_keep": 30339
   },
   "inputs": {
     "CodeNewRoman-Bold.otf": {
@@ -55,8 +133,8 @@
         "italic": false
       },
       "output": "dist/HoltwoodRoundedNotes-Regular.ttf",
-      "sha256": "351a36ac9d241327cce8c4432428cd9a738190128c62c6eafda4ad2844c71143",
-      "bytes": 14339688
+      "sha256": "9c662c7235bbd9a12385300539ea0296f491a15ff4ff6c219cb5a1d56c9919f0",
+      "bytes": 14336124
     },
     {
       "style": {
@@ -68,8 +146,8 @@
         "italic": false
       },
       "output": "dist/HoltwoodRoundedNotes-Bold.ttf",
-      "sha256": "440c490b56b2f64edc1eac681ed82bbcbfefe9f2fe1039eec8ecfe4bc761ce4f",
-      "bytes": 13662348
+      "sha256": "3aed0a64824d5c71bb32ee0cf023bdfec98037a0db9a2fb40957648c1a81b7eb",
+      "bytes": 13658528
     },
     {
       "style": {
@@ -81,8 +159,8 @@
         "italic": true
       },
       "output": "dist/HoltwoodRoundedNotes-Italic.ttf",
-      "sha256": "80421df704f6848e0f0b6a36f58fbc26275cad1dcd7326d52e0560740f72d67c",
-      "bytes": 14345216
+      "sha256": "b3f386030b86b33ab73bb2315c51c10eaffcf05ae0d9dcea7bf60268d409b63a",
+      "bytes": 14341676
     }
   ]
 }
