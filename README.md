@@ -1,13 +1,13 @@
-# 墨圆体与清圆体
+# 墨圆体与清圆体 · Ink Round & Clear Round
 
-两套面向笔记和长文的中英混排字体。可以同时安装，在同一篇笔记里切换。英文均采用 Code New Roman，汉字风格各有侧重。
+两套为中英混排、阅读与写作设计的圆体字体，支持桌面、Web 和 Nerd Fonts。可以同时安装，在同一篇文档里切换。英文均采用 Code New Roman，汉字风格各有侧重。
 
 | 中文名称 | 英文名称 | 汉字底库 | 视觉特点 | 覆盖码位 |
 | --- | --- | --- | --- | ---: |
 | 墨圆体 | Ink Round | 资源圆体 | 加粗对比鲜明，适合强调标题和重点 | 32,495 |
 | 清圆体 | Clear Round | 文渊圆体 | 加粗较轻，样文中与英文的加粗幅度接近 | 35,391 |
 
-**[下载 v0.6.0](https://github.com/holtwood/holtwood-rounded-notes/releases/tag/v0.6.0)** · [安装与使用](docs/usage.md) · [开发笔记与验证记录](docs/v0.6.0.md)
+**[下载 v0.6.0](https://github.com/holtwood/round-fonts/releases/tag/v0.6.0)** · [安装与使用](docs/usage.md) · [开发笔记与验证记录](docs/v0.6.0.md)
 
 日常阅读和笔记优先下载普通版的 `desktop-ttc.zip`。需要文件、开发工具或 Git 图标时，选择名称带 NF 的桌面版。四个字体族可以同时安装。
 
@@ -65,7 +65,7 @@
 
 ## 选择与安装
 
-从 [v0.6.0 发布页](https://github.com/holtwood/holtwood-rounded-notes/releases/tag/v0.6.0) 下载对应的压缩包。每包都附有使用指南和许可证。同一字体族的桌面安装请选择 TTC 或 TTF 其中一种。
+从 [v0.6.0 发布页](https://github.com/holtwood/round-fonts/releases/tag/v0.6.0) 下载对应的压缩包。每包都附有使用指南和许可证。同一字体族的桌面安装请选择 TTC 或 TTF 其中一种。
 
 | 格式 | 墨圆体 | 清圆体 |
 | --- | --- | --- |

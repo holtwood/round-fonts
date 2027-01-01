@@ -1,6 +1,6 @@
 # 墨圆体与清圆体实施方案 · v0.6.0 至 v1.0.0
 
-适用仓库 [holtwood/holtwood-rounded-notes](https://github.com/holtwood/holtwood-rounded-notes) · 基线 [v0.5.0 / af6f8f6](https://github.com/holtwood/holtwood-rounded-notes/tree/v0.5.0) · 2026-12-31
+适用仓库 [holtwood/round-fonts](https://github.com/holtwood/round-fonts) · 基线 [v0.5.0 / af6f8f6](https://github.com/holtwood/round-fonts/tree/v0.5.0) · 2026-12-31
 
 **2027-01-01 更新**　[v0.6.0 已完成](v0.6.0.md)，v0.7.0 已取消。本文保留原方案和验收依据，后续版本设想未排期。
 
@@ -33,7 +33,7 @@
 ## 2. 接手与复现
 
 1. 阅读仓库适用指令、[README](../README.md)、[使用指南](usage.md)和 [v0.5.0 验证记录](v0.5.0.md)。执行 `git status -sb`、`git log -1 --oneline`。若当前提交已前进，核对已完成项，保留工作区已有修改。
-2. 字体二进制不入库。基线可使用 [v0.5.0 发布包](https://github.com/holtwood/holtwood-rounded-notes/releases/tag/v0.5.0) 的四个 `*-ttf.zip` 和 `SHA256SUMS.txt`。先逐包核验，分别解压后将 16 个 TTF 放入同一个独立目录。不要用后续构建覆盖基线。也可以在独立的 v0.5.0 检出目录构建。
+2. 字体二进制不入库。基线可使用 [v0.5.0 发布包](https://github.com/holtwood/round-fonts/releases/tag/v0.5.0) 的四个 `*-ttf.zip` 和 `SHA256SUMS.txt`。先逐包核验，分别解压后将 16 个 TTF 放入同一个独立目录。不要用后续构建覆盖基线。也可以在独立的 v0.5.0 检出目录构建。
 3. 在项目根目录使用 Python 3.11+、uv、GNU Make。已有完整基线时只运行下面的只读探针。需要从源码构建时先执行以下命令，`make build` 会下载并校验固定版本的上游资源，还会更新受版本控制的构建清单。
 
 ```bash
@@ -270,7 +270,7 @@ git status --short
 
 ## 8. 可直接转交给实现 AI 的任务说明
 
-> 请在 `holtwood/holtwood-rounded-notes` 的工作区阅读适用指令、README 和 `docs/implementation-plan.md`。先核对当前分支与 v0.5.0 基线，保留已有修改。按本文第 3 节实施 v0.6.0，先复现 06-A，再完成 06-B 的任务符号对齐，随后处理 06-C、06-D。06-E 做独立试验，达不到验收标准时保留旧行为并记录原因。保持墨圆体、清圆体及两套 NF 并列，保留自然中英比例、普通版和图标版的职责。每项先留失败样例，再改实现和回归测试。按照第 6 节验证并撰写开发记录，报告实际执行的命令、前后数据、变更文件、未通过或未测试项。v0.7 及之后的工作按后续任务安排推进。提交、推送和对外发布遵循本次另行给出的授权。
+> 请在 `holtwood/round-fonts` 的工作区阅读适用指令、README 和 `docs/implementation-plan.md`。先核对当前分支与 v0.5.0 基线，保留已有修改。按本文第 3 节实施 v0.6.0，先复现 06-A，再完成 06-B 的任务符号对齐，随后处理 06-C、06-D。06-E 做独立试验，达不到验收标准时保留旧行为并记录原因。保持墨圆体、清圆体及两套 NF 并列，保留自然中英比例、普通版和图标版的职责。每项先留失败样例，再改实现和回归测试。按照第 6 节验证并撰写开发记录，报告实际执行的命令、前后数据、变更文件、未通过或未测试项。v0.7 及之后的工作按后续任务安排推进。提交、推送和对外发布遵循本次另行给出的授权。
 
 ### 每次交接使用的简表
 
