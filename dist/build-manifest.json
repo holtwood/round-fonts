@@ -4,7 +4,7 @@
       "family": "Ink Round",
       "family_zh": "墨圆体",
       "coverage": {
-        "codepoints": 32490,
+        "codepoints": 32495,
         "resource_han": 27772
       },
       "outputs": [
@@ -20,8 +20,8 @@
             "synthesize_oblique": false
           },
           "output": "dist/InkRound-Regular.ttf",
-          "sha256": "b6b2061cf1abe9e5d6717c8abd09fcb4a5ec4910272d546888e781010ccf6cd8",
-          "bytes": 14384148
+          "sha256": "3a984e43a6a6c3da4ff0ac369af3717edcd1b1a5f4fc6d818e416ab150c1c751",
+          "bytes": 14389788
         },
         {
           "style": {
@@ -35,8 +35,8 @@
             "synthesize_oblique": false
           },
           "output": "dist/InkRound-Bold.ttf",
-          "sha256": "b043c19673716edbf7f909d7dc6ddae7e23a504c48a077fe8c68aa7b78f5c5f7",
-          "bytes": 13706772
+          "sha256": "7b1e08a274a8c467275195f43920aa538a7c732ed3bb1a849c1bad386220877e",
+          "bytes": 13712708
         },
         {
           "style": {
@@ -50,8 +50,8 @@
             "synthesize_oblique": false
           },
           "output": "dist/InkRound-Italic.ttf",
-          "sha256": "780cfaa2242d18718e81b8e945da1ccb1a8ee060dc3b763d683ec6a19b69297f",
-          "bytes": 14389988
+          "sha256": "a7795069954b158ff00000413dfa0e789435a7af8a068f4bfc12e4d4855f7104",
+          "bytes": 14395632
         },
         {
           "style": {
@@ -65,8 +65,8 @@
             "synthesize_oblique": true
           },
           "output": "dist/InkRound-BoldItalic.ttf",
-          "sha256": "4e4ee89327d74612b87f2da67f423cf2b25a7534b39cdb8a5ca019f8ae11eda1",
-          "bytes": 13713508
+          "sha256": "075ba851a7f793285df70d0f326c53df13bb5219e5b82aa042dbe75c1e6ce434",
+          "bytes": 13719444
         }
       ],
       "ttc_output": {
@@ -77,39 +77,39 @@
           "Italic",
           "Bold Italic"
         ],
-        "sha256": "5f37335e6a067a9cdc9731feac1c00003cf4668e6f1d6a6103cf561780420382",
-        "bytes": 28561376
+        "sha256": "87bab22b34448fe5e1818a57c6bc0b7d53f19d5af44fdc014a06ff7ecb84e546",
+        "bytes": 28576708
       },
       "woff2_outputs": [
         {
           "style": "Regular",
           "output": "dist/InkRound-Regular.woff2",
-          "sha256": "8f1e7aa892babc23fd09aadd32f2f9ce579d80a159919143d1c3c69814d3ad7b",
-          "bytes": 4908512
+          "sha256": "49a3f9d9f6549fd2729e3a97c3a6e3f4593eaf1ab06ead3a0bbe89e76898777a",
+          "bytes": 4905424
         },
         {
           "style": "Bold",
           "output": "dist/InkRound-Bold.woff2",
-          "sha256": "d54a8fd5b4a6c7ec7988383de22e25bc3cfbbee434e2bc0649cc2280a50131c0",
-          "bytes": 5007372
+          "sha256": "1926df40110791f6f14ab32b1fea755d6ec31d20a96fabdd6dc60968f7fe6596",
+          "bytes": 5006700
         },
         {
           "style": "Italic",
           "output": "dist/InkRound-Italic.woff2",
-          "sha256": "f6e02407dd65cf386f94909f815626cc386c98d553fec54fa119227b9e6ff272",
-          "bytes": 4912008
+          "sha256": "5b9e88e693e359cfce2893c92e5cc3429b72a2a4d14dd03575ea59ad2a2ae393",
+          "bytes": 4912140
         },
         {
           "style": "Bold Italic",
           "output": "dist/InkRound-BoldItalic.woff2",
-          "sha256": "700ae9c2325e57b72d80db76deb808b2a274ea2f05ef42e174e2345b1e54d277",
-          "bytes": 5011756
+          "sha256": "cbcf5d33ddae1625c12f511acc0be4313d48683e77d91c08c0d010b9ea335ed7",
+          "bytes": 5012192
         }
       ],
       "css_output": {
         "output": "dist/ink-round.css",
-        "sha256": "b3ebdeac1dbf4781ecff99365b8039a98e0cecb8d5a5cc54830905391a9bedfc",
-        "bytes": 847
+        "sha256": "dab3c40bf2cf7ea6d097d57e03a06310515fe0cec861d3dbebd794eb605c44ea",
+        "bytes": 919
       },
       "inputs": [
         "CodeNewRoman-Bold.otf",
@@ -123,7 +123,7 @@
       "family": "Clear Round",
       "family_zh": "清圆体",
       "coverage": {
-        "codepoints": 35386,
+        "codepoints": 35391,
         "resource_han": 3,
         "wenyuan_han": 30665,
         "wenyuan_weights": [
@@ -145,8 +145,8 @@
             "synthesize_oblique": false
           },
           "output": "dist/ClearRound-Regular.ttf",
-          "sha256": "9a244fc4d53b151d07c52d68a764f38e5cbc397727b1808085c72f7c664fe6da",
-          "bytes": 18993856
+          "sha256": "ff706529e466a4f6ddeb32844590193430324f6b5e00c2d33331fec1ba3f317f",
+          "bytes": 19000956
         },
         {
           "style": {
@@ -160,8 +160,8 @@
             "synthesize_oblique": false
           },
           "output": "dist/ClearRound-Bold.ttf",
-          "sha256": "8554688417721a7a88c37adf0a3887883eb2fcbe580391f2a01207c37696a424",
-          "bytes": 18958752
+          "sha256": "88804bfb1f65bd9c63365ad3489ab9ddcdf5a9e106fd199f991db0cfbac1fb5b",
+          "bytes": 18966148
         },
         {
           "style": {
@@ -175,8 +175,8 @@
             "synthesize_oblique": false
           },
           "output": "dist/ClearRound-Italic.ttf",
-          "sha256": "68d72cd2c2831ac622836ccc8a410dfb60f0aef1bc1bacb2c7eb5ea7ce9a310f",
-          "bytes": 18999700
+          "sha256": "a61db92c2b4fe557fcec5ca9d86c924cc774262ecda2b898b276d4dd604824c9",
+          "bytes": 19006808
         },
         {
           "style": {
@@ -190,8 +190,8 @@
             "synthesize_oblique": true
           },
           "output": "dist/ClearRound-BoldItalic.ttf",
-          "sha256": "0d1c8e8f47fa8dc3393a2330a5951e8d8a73d736c33714ccb68b0694fc551f87",
-          "bytes": 18965488
+          "sha256": "6590d096722a89cdea950325ce3405287232be4b5ff4ea30b0fa85015c675534",
+          "bytes": 18972884
         }
       ],
       "ttc_output": {
@@ -202,39 +202,39 @@
           "Italic",
           "Bold Italic"
         ],
-        "sha256": "5693eb0be3e5867d7c36e9d291d1e7b66de67ac6e3bb7f0df82a431ec83edbe1",
-        "bytes": 38505200
+        "sha256": "0ff5b13f3a53d353b9c947f8154c9c75dc999099c697101188670cb3b76573e3",
+        "bytes": 38526376
       },
       "woff2_outputs": [
         {
           "style": "Regular",
           "output": "dist/ClearRound-Regular.woff2",
-          "sha256": "51d0806b2892f947726d8b5ceac7aca07d511908ec0cb1c60af2ad93a18af63d",
-          "bytes": 6621564
+          "sha256": "f74bb0d4cd768684f79bc258704334a2568aa6efe77e7d5039b2f0d1a9268a0e",
+          "bytes": 6623792
         },
         {
           "style": "Bold",
           "output": "dist/ClearRound-Bold.woff2",
-          "sha256": "49b9fcb5bc5dffebf96b479451f33d4dc10662c5c0605703e0db43efb8f6c6d2",
-          "bytes": 6680528
+          "sha256": "ec0fca94a450e0635e085f80add5e5261a99e8c27bf5728e1cd18301ca9ca38b",
+          "bytes": 6683172
         },
         {
           "style": "Italic",
           "output": "dist/ClearRound-Italic.woff2",
-          "sha256": "f114d71a0f61cbcb4f2b29e3a2e1fec557e80e4f7fdba2d3b4ee0f4ce5df0d5d",
-          "bytes": 6624276
+          "sha256": "67de2e29c9b247689959b7e93710b7530a0502c71347b0d6ff04fbb82eb8e800",
+          "bytes": 6626832
         },
         {
           "style": "Bold Italic",
           "output": "dist/ClearRound-BoldItalic.woff2",
-          "sha256": "f792beabf51ca0592a11809f68db05e4c7b83764023d2f8fda2da8ccd3c1afde",
-          "bytes": 6685968
+          "sha256": "60dacf86076ce4b05b8c3b268f58af8e790cabc7ece9d1d2d01617fe4806818c",
+          "bytes": 6689404
         }
       ],
       "css_output": {
         "output": "dist/clear-round.css",
-        "sha256": "821471ead89352a7390d8fba0ca1bffa74099c0f1ffe82e1bc25b0d7f1639a2f",
-        "bytes": 865
+        "sha256": "707a5d1e3a9df2fe7c1ab99c1017b181e041000c91c0f3a94bb2fd2f73c97214",
+        "bytes": 937
       },
       "inputs": [
         "CodeNewRoman-Bold.otf",
@@ -246,8 +246,8 @@
       ]
     }
   ],
-  "version": "0.5.0",
-  "font_revision": "0.500",
+  "version": "0.6.0",
+  "font_revision": "0.600",
   "final_upm": 1000,
   "latin_scale": 1.08,
   "latin_target_width": 594,
@@ -257,6 +257,7 @@
       "calt",
       "ccmp",
       "dlig",
+      "ss10",
       "onum",
       "ss04",
       "ss05",
@@ -410,7 +411,7 @@
       "family_zh": "墨圆体 NF",
       "base": "Ink Round",
       "coverage": {
-        "codepoints": 42543,
+        "codepoints": 42548,
         "resource_han": 27772,
         "icons": 10053
       },
@@ -427,8 +428,8 @@
             "synthesize_oblique": false
           },
           "output": "dist/InkRoundNF-Regular.ttf",
-          "sha256": "c867e6bf9e60729cd2baf59580d785138113f151f768b9ad7d43156099814485",
-          "bytes": 16385460
+          "sha256": "269c732b252998e5c0dd9b9a3d838e3bf83854b62209e68e10b55c60eb4a0997",
+          "bytes": 16391100
         },
         {
           "style": {
@@ -442,8 +443,8 @@
             "synthesize_oblique": false
           },
           "output": "dist/InkRoundNF-Bold.ttf",
-          "sha256": "9fc946815ce9f95e7431ba31c6cb29dcd59e5c2559dad137d0b38cb763b02bb3",
-          "bytes": 15708088
+          "sha256": "c54d577cdaf59bdf0ed172fab3996761dc5e5a9c864a52f29219a7c8cbc68cd8",
+          "bytes": 15714028
         },
         {
           "style": {
@@ -457,8 +458,8 @@
             "synthesize_oblique": false
           },
           "output": "dist/InkRoundNF-Italic.ttf",
-          "sha256": "d462b54da91d71b0e68d832d5353af46ca4f919336d76c02a5f808d363f21ee4",
-          "bytes": 16391304
+          "sha256": "c1e4e763e7e798a329355e32ca37d9366f2b6ca0e4ec435d91c0c450dc76c199",
+          "bytes": 16396952
         },
         {
           "style": {
@@ -472,8 +473,8 @@
             "synthesize_oblique": true
           },
           "output": "dist/InkRoundNF-BoldItalic.ttf",
-          "sha256": "bffe4842aab0c06a76aae1d60e787bbb923fa997eb7917abe8fe306f1aba7787",
-          "bytes": 15714828
+          "sha256": "398cca8d4cd0bbfb08aab7d12c041e34418b8b654b89c18de091e9cb411972e1",
+          "bytes": 15720764
         }
       ],
       "ttc_output": {
@@ -484,8 +485,8 @@
           "Bold Italic"
         ],
         "output": "dist/InkRoundNF.ttc",
-        "sha256": "35582b33ad17a81eb40bd9bbf8a1ec2762eb31db27acd4a318cd5d9ac2b6b147",
-        "bytes": 32565536
+        "sha256": "e92abdd2c2959914a43fddc2fccfead0702fa2e3f310f84d0ce73836a5545df5",
+        "bytes": 32580868
       },
       "inputs": [
         "CodeNewRoman-Bold.otf",
@@ -502,7 +503,7 @@
       "family_zh": "清圆体 NF",
       "base": "Clear Round",
       "coverage": {
-        "codepoints": 45439,
+        "codepoints": 45444,
         "resource_han": 3,
         "wenyuan_han": 30665,
         "wenyuan_weights": [
@@ -525,8 +526,8 @@
             "synthesize_oblique": false
           },
           "output": "dist/ClearRoundNF-Regular.ttf",
-          "sha256": "a33c9a997c22805fdedc08dbcbc5b2b82a8a66d862983cb5e92745d74e24fd99",
-          "bytes": 20995168
+          "sha256": "73e70f52273a0dfcb825f19cfdedaff1574d2d7286d30f3caacd34a4663e09ac",
+          "bytes": 21002268
         },
         {
           "style": {
@@ -540,8 +541,8 @@
             "synthesize_oblique": false
           },
           "output": "dist/ClearRoundNF-Bold.ttf",
-          "sha256": "41833b504c816e02f64fda779cb009d236a25be4e4fdb39844ed42ed89cc96a0",
-          "bytes": 20960068
+          "sha256": "abd52a1af062aacd620e356521b7d0794c37d886bb090eea6a8bfdc904b25d28",
+          "bytes": 20967468
         },
         {
           "style": {
@@ -555,8 +556,8 @@
             "synthesize_oblique": false
           },
           "output": "dist/ClearRoundNF-Italic.ttf",
-          "sha256": "fda407164e12281ee6ce7209a70dc1beceffc35a1a0fc9130395aa184cb7d49f",
-          "bytes": 21001020
+          "sha256": "dae0f3143774e81b0875c493bcd4e0e39434484d498e223d3fdb372ef8123f81",
+          "bytes": 21008128
         },
         {
           "style": {
@@ -570,8 +571,8 @@
             "synthesize_oblique": true
           },
           "output": "dist/ClearRoundNF-BoldItalic.ttf",
-          "sha256": "8b1eb8ab357eab44e4a80e289d42efae470bfbd24184d7ae4f4c33a2ebd8c543",
-          "bytes": 20966808
+          "sha256": "95623ac67c2a46d24b697720a6766aef0dd77fa59fcc3940a2beb38f386cdfcf",
+          "bytes": 20974204
         }
       ],
       "ttc_output": {
@@ -582,8 +583,8 @@
           "Bold Italic"
         ],
         "output": "dist/ClearRoundNF.ttc",
-        "sha256": "1100a8eae35292e2cc151e22ff8b790bdc47de0be2d3162350d27fe7b0921016",
-        "bytes": 42509360
+        "sha256": "2a1c61e2a733cfb9cb9fee7ce8db812bb018b32310beee44241bf3a286be80cf",
+        "bytes": 42530536
       },
       "inputs": [
         "CodeNewRoman-Bold.otf",

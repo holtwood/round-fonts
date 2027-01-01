@@ -34,16 +34,17 @@ from fontTools.ttLib.tables._m_e_t_a import table__m_e_t_a
 from fontTools.unicodedata import combining, script
 
 from families import FAMILIES, NF_VERSION, WENYUAN_FILE, WENYUAN_URL, Family, ideographs
+from boxdrawing import install_box_drawing
 from notes import (
     COMPACT_MATH, SYMBOLS, VARIANTS, add_ligatures, add_subscript_n,
-    add_symbols, inherit_mark_anchors, read_variants,
+    add_symbols, center_check_mark, inherit_mark_anchors, read_variants,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "sources"
 DIST = ROOT / "dist"
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 VENDOR = "HOLT"
 FINAL_UPM = 1000
 LATIN_SCALE = 1.08
@@ -608,6 +609,15 @@ def build_gsub(font: TTFont, variants: dict[str, dict[str, str]], ligatures: dic
         if cp < 0xFF00 and chr(cp).isalpha() and script(chr(cp)) == "Latn"
     })
     above_marks = sorted({name for cp, name in cmap.items() if combining(chr(cp)) == 230})
+    digits = sorted({cmap[cp] for cp in range(ord("0"), ord("9") + 1) if cp in cmap})
+    word_or_digits = sorted({
+        name
+        for cp, name in cmap.items()
+        if chr(cp).isalnum() or combining(chr(cp)) or cp == 0x5F
+    })
+    quote = cmap[0x2019]
+    narrow = cmap[0x02BC]
+    ascii_s = sorted({cmap[cp] for cp in (ord("s"), ord("S")) if cp in cmap})
     dash1 = cmap[0x2014]
     dash1_alt = cmap[0x2015]
     dash2 = cmap[0x2E3A]
@@ -654,6 +664,19 @@ def build_gsub(font: TTFont, variants: dict[str, dict[str, str]], ligatures: dic
             "feature calt {",
             f"    sub @LatinLetters {cmap[0x2019]}' @LatinLetters by {cmap[0x02BC]};",
             "} calt;",
+            f"@Digits = [{' '.join(digits)}];",
+            f"@WordOrDigit = [{' '.join(word_or_digits)}];",
+            f"@AsciiS = [{' '.join(ascii_s)}];",
+            "feature ss10 {",
+            # A word-final apostrophe is indistinguishable from a closing
+            # quote locally. Only recognize complete ’90s and 2026’s forms.
+            f"    ignore sub @WordOrDigit {quote}' @Digits;",
+            f"    ignore sub {quote}' @Digits @Digits @AsciiS @WordOrDigit;",
+            f"    sub {quote}' @Digits @Digits @AsciiS by {narrow};",
+            f"    ignore sub @WordOrDigit @Digits @Digits @Digits @Digits {quote}' @AsciiS;",
+            f"    ignore sub @Digits {quote}' @AsciiS @WordOrDigit;",
+            f"    sub @Digits @Digits @Digits @Digits {quote}' @AsciiS by {narrow};",
+            "} ss10;",
             *optional,
             "",
         ]
@@ -1007,6 +1030,8 @@ def build_style(
     # Merger serializes its inputs and renames unencoded glyphs.
     variants = read_variants(merged)
     inherit_mark_anchors(merged, variants)
+    center_check_mark(merged)
+    install_box_drawing(merged, SOURCES / style.cjk_file, SOURCES / "CodeNewRoman-Regular.otf")
     add_symbols(merged, style.bold)
     add_subscript_n(merged)
     rebuild_unicode_cmap(merged)
@@ -1296,6 +1321,7 @@ def build_woff2_and_css(family: Family, ttf_paths: dict[str, Path]) -> tuple[lis
             [
                 "/* Optional: enable contextual CJK punctuation compression on older Chromium/Electron */",
                 "/* body { text-spacing-trim: normal; font-feature-settings: \"chws\"; } */",
+                "/* Optional English year apostrophes: font-feature-settings: \"ss10\"; */",
                 "",
             ]
         )
@@ -1372,7 +1398,7 @@ def main() -> int:
         "latin_target_width": LATIN_TARGET_WIDTH,
         "width_policy": "natural fallback widths with 1.08x Latin optical scaling; no enforced 1:2 terminal grid",
         "opentype_features": {
-            "GSUB": ["calt", "ccmp", "dlig", *VARIANTS],
+            "GSUB": ["calt", "ccmp", "dlig", "ss10", *VARIANTS],
             "GPOS": ["chws", "halt", "mark", "mkmk"],
         },
         "cjk_priority_codepoints": sorted(f"U+{cp:04X}" for cp in active_cjk_priority),

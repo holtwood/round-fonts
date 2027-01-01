@@ -10,6 +10,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from fontTools.ttLib import TTCollection, TTFont
+from fontTools.ttLib.tables._g_l_y_f import flagOverlapSimple
 from PIL import ImageFont
 
 from build_nf import SEPARATORS, icon_codepoints, private_use
@@ -44,6 +45,15 @@ STYLES = [
     {"style": "Italic", "suffix": "Italic", "weight": 400, "bold": False, "italic": True},
     {"style": "Bold Italic", "suffix": "BoldItalic", "weight": 700, "bold": True, "italic": True},
 ]
+
+TASK_SYMBOLS = "☐☑☒✓✔✗✘"
+NEW_SYMBOLS = "⎋⇤⇪↲‣"
+BOX_DRAWING_CODEPOINTS = tuple(range(0x2500, 0x2580))
+BLOCK_ELEMENT_CODEPOINTS = tuple(range(0x2580, 0x25A0))
+CROSS_WEIGHT_WIDTH_EXCEPTIONS = {
+    0x2011, 0x2047, 0x2048, 0x2049, 0xFB00, 0xFB03, 0xFB04,
+    0x1F12F, 0x1F16A, 0x1F16B,
+}
 
 REQUIRED_TEXT = (
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -94,7 +104,7 @@ def verify_font_obj(font: TTFont, expected: dict[str, object], family: Family) -
     else:
         gsub = font["GSUB"].table
         features = sorted({record.FeatureTag for record in gsub.FeatureList.FeatureRecord})
-        if features != ["calt", "ccmp", "dlig", *VARIANTS]:
+        if features != sorted(["calt", "ccmp", "dlig", "ss10", *VARIANTS]):
             errors.append(f"unexpected GSUB features: {features}, expected common and optional features")
         dash1 = cmap.get(0x2014)
         dash2 = cmap.get(0x2E3A)
@@ -234,6 +244,143 @@ def verify_font_obj(font: TTFont, expected: dict[str, object], family: Family) -
         if advance(font, char) != width or not font["glyf"][cmap[ord(char)]].numberOfContours:
             errors.append(f"Missing, empty or mis-sized notebook symbol {char}")
 
+    for char in TASK_SYMBOLS:
+        cp = ord(char)
+        glyph_name = cmap.get(cp)
+        if glyph_name is None:
+            errors.append(f"{style} U+{cp:04X} missing task symbol")
+            continue
+        glyph = font["glyf"][glyph_name]
+        width, lsb = font["hmtx"].metrics[glyph_name]
+        if width != 1000 or not glyph.numberOfContours:
+            errors.append(f"{style} U+{cp:04X} task symbol width/contours are {(width, glyph.numberOfContours)}, expected (1000, nonzero)")
+        if char == "✓":
+            left = glyph.xMin
+            right = width - glyph.xMax
+            if width == 1000 and abs(left - right) > 1:
+                errors.append(f"{style} U+2713 ink side margins are {left}/{right}, expected a difference of at most 1")
+            if lsb != glyph.xMin:
+                errors.append(f"{style} U+2713 lsb is {lsb}, expected xMin {glyph.xMin} after centering")
+
+    for char in NEW_SYMBOLS:
+        cp = ord(char)
+        glyph_name = cmap.get(cp)
+        if glyph_name is None:
+            errors.append(f"{style} U+{cp:04X} missing v0.6.0 reading symbol {char}")
+            continue
+        glyph = font["glyf"][glyph_name]
+        width = font["hmtx"].metrics[glyph_name][0]
+        if width != 1000 or not glyph.numberOfContours:
+            errors.append(f"{style} U+{cp:04X} width/contours are {(width, glyph.numberOfContours)}, expected (1000, nonzero)")
+
+    for cp in (*BOX_DRAWING_CODEPOINTS, *BLOCK_ELEMENT_CODEPOINTS):
+        glyph_name = cmap.get(cp)
+        label = f"{style} U+{cp:04X}"
+        if glyph_name is None:
+            errors.append(f"{label} missing box/block glyph")
+            continue
+        glyph = font["glyf"][glyph_name]
+        width = font["hmtx"].metrics[glyph_name][0]
+        if not glyph.numberOfContours:
+            errors.append(f"{label} has an empty outline, expected a non-empty grid glyph")
+        if width != EXPECTED_LATIN_WIDTH:
+            errors.append(f"{label} width is {width}, expected {EXPECTED_LATIN_WIDTH}")
+        if glyph.numberOfContours:
+            bounds = (glyph.xMin, glyph.xMax, glyph.yMin, glyph.yMax)
+            if glyph.xMin < 0 or glyph.xMax > EXPECTED_LATIN_WIDTH or glyph.yMin < -251 or glyph.yMax > 920:
+                errors.append(f"{label} bounds {bounds} exceed the expected cell [0, {EXPECTED_LATIN_WIDTH}] x [-251, 920]")
+            starts = [0, *(end + 1 for end in glyph.endPtsOfContours[:-1])]
+            if any(glyph.flags[start] & flagOverlapSimple for start in starts[1:]):
+                errors.append(f"{label} sets OVERLAP_SIMPLE after the first contour")
+            if bool(glyph.flags[0] & flagOverlapSimple) != (cp == 0x2573):
+                errors.append(f"{label} has incorrect OVERLAP_SIMPLE state for its procedural outline")
+
+    def block_bounds(cp: int) -> tuple[int, int, int, int] | None:
+        glyph_name = cmap.get(cp)
+        if glyph_name is None:
+            return None
+        glyph = font["glyf"][glyph_name]
+        if not glyph.numberOfContours:
+            return None
+        return glyph.xMin, glyph.xMax, glyph.yMin, glyph.yMax
+
+    exact_line_bounds = {
+        0x2500: (0, EXPECTED_LATIN_WIDTH, 295, 374),
+        0x2501: (0, EXPECTED_LATIN_WIDTH, 274, 394),
+        0x2502: (257, 336, -251, 920),
+        0x2503: (237, 357, -251, 920),
+    }
+    for cp, expected_bounds in exact_line_bounds.items():
+        if block_bounds(cp) != expected_bounds:
+            errors.append(f"{style} U+{cp:04X} straight line bounds are {block_bounds(cp)}, expected {expected_bounds}")
+    arc_edge_requirements = {
+        0x256D: ("xMax", "yMin"),
+        0x256E: ("xMin", "yMin"),
+        0x256F: ("xMin", "yMax"),
+        0x2570: ("xMax", "yMax"),
+    }
+    edge_values = {"xMin": (0, 0), "xMax": (1, EXPECTED_LATIN_WIDTH), "yMin": (2, -251), "yMax": (3, 920)}
+    for cp, edges in arc_edge_requirements.items():
+        bounds = block_bounds(cp)
+        if bounds:
+            for edge in edges:
+                index, expected_edge = edge_values[edge]
+                if bounds[index] != expected_edge:
+                    errors.append(f"{style} U+{cp:04X} arc {edge} is {bounds[index]}, expected {expected_edge}")
+
+    full_block = block_bounds(0x2588)
+    if full_block != (0, EXPECTED_LATIN_WIDTH, -251, 920):
+        errors.append(f"{style} U+2588 full block bounds are {full_block}, expected {(0, EXPECTED_LATIN_WIDTH, -251, 920)}")
+    left_progression = [block_bounds(cp) for cp in range(0x258F, 0x2588, -1)] + [full_block]
+    if all(left_progression):
+        right_edges = [bounds[1] for bounds in left_progression]
+        if any(b <= a for a, b in zip(right_edges, right_edges[1:])):
+            errors.append(f"{style} left block widths are not increasing: {right_edges}")
+        expected_half = round(EXPECTED_LATIN_WIDTH / 2)
+        if abs(right_edges[3] - expected_half) > 1:
+            errors.append(f"{style} U+258C left half edge is {right_edges[3]}, expected {expected_half}±1")
+    lower_progression = [block_bounds(cp) for cp in range(0x2581, 0x2588)] + [full_block]
+    if all(lower_progression):
+        top_edges = [bounds[3] for bounds in lower_progression]
+        if any(b <= a for a, b in zip(top_edges, top_edges[1:])):
+            errors.append(f"{style} lower block heights are not increasing upward: {top_edges}")
+        expected_middle = round((-251 + 920) / 2)
+        if abs(top_edges[3] - expected_middle) > 1:
+            errors.append(f"{style} U+2584 lower half boundary is {top_edges[3]}, expected {expected_middle}±1")
+    for cp, edge in ((0x258C, "left"), (0x2590, "right")):
+        bounds = block_bounds(cp)
+        if bounds and (bounds[2], bounds[3]) != (-251, 920):
+            errors.append(f"{style} U+{cp:04X} {edge} half block vertical bounds are {(bounds[2], bounds[3])}, expected (-251, 920)")
+
+    expected_shades = {
+        0x2591: (39, (0, 545, -203, 920)),
+        0x2592: (78, (0, 594, -203, 920)),
+        0x2593: (61, (0, 594, -251, 920)),
+    }
+    for cp, (expected_contours, expected_bounds) in expected_shades.items():
+        glyph_name = cmap.get(cp)
+        if glyph_name is None:
+            continue
+        glyph = font["glyf"][glyph_name]
+        label = f"{style} U+{cp:04X}"
+        if glyph.isComposite() or glyph.numberOfContours != expected_contours:
+            errors.append(f"{label} shade contour form/count differs from the orthogonal reference")
+            continue
+        bounds = (glyph.xMin, glyph.xMax, glyph.yMin, glyph.yMax)
+        if any(abs(actual - expected) > 1 for actual, expected in zip(bounds, expected_bounds)):
+            errors.append(f"{label} shade bounds are {bounds}, expected {expected_bounds}±1")
+        coords = list(glyph.coordinates)
+        start = 0
+        orthogonal = True
+        for end in glyph.endPtsOfContours:
+            points = coords[start:end + 1]
+            if any(x != u and y != v for (x, y), (u, v) in zip(points, points[1:] + points[:1])):
+                orthogonal = False
+                break
+            start = end + 1
+        if not orthogonal:
+            errors.append(f"{label} shade pattern is not orthogonal checkerboard geometry")
+
     bad_ascii = []
     for cp in range(0x20, 0x7F):
         width = advance(font, chr(cp))
@@ -328,7 +475,7 @@ def verify_font_obj(font: TTFont, expected: dict[str, object], family: Family) -
                 errors.append(f"name ID {name_id} language {lang:#06x} should be {value!r}")
     if font["name"].getDebugName(6) != f"{family.compact}-{suffix}":
         errors.append(f"PostScript name is {font['name'].getDebugName(6)!r}")
-    expected_count = (35386 if family.wenyuan_weights else 32490) + (10053 if family.nerd else 0)
+    expected_count = (35391 if family.wenyuan_weights else 32495) + (10053 if family.nerd else 0)
     if len(cmap) != expected_count:
         errors.append(f"{family.name} covers {len(cmap)} codepoints, expected {expected_count}")
     if font["name"].getDebugName(16) is not None or font["name"].getDebugName(17) is not None:
@@ -427,6 +574,22 @@ def verify_font_obj(font: TTFont, expected: dict[str, object], family: Family) -
             clipped.append(f"{gname}({glyph.yMin}..{glyph.yMax})")
     if clipped:
         errors.append("horizontal glyphs exceed usWin clipping bounds: " + ", ".join(clipped[:8]))
+
+    gb2312_han = set()
+    for lead in range(0xB0, 0xF8):
+        for trail in range(0xA1, 0xFF):
+            try:
+                char = bytes([lead, trail]).decode("gb2312")
+            except UnicodeDecodeError:
+                continue
+            if "\u4e00" <= char <= "\u9fff":
+                gb2312_han.add(ord(char))
+    missing_gb2312 = sorted(gb2312_han - cmap.keys())
+    if len(gb2312_han) != 6763 or missing_gb2312:
+        errors.append(
+            f"{style} GB2312 Han coverage is {len(gb2312_han) - len(missing_gb2312)}/{len(gb2312_han)}, "
+            f"missing {len(missing_gb2312)} baseline characters"
+        )
     return errors
 
 
@@ -462,6 +625,77 @@ def verify_options(face: ImageFont.FreeTypeFont, reference: ImageFont.FreeTypeFo
     for tag, target in (("sups", "⁰¹²³⁴⁵⁶⁷⁸⁹"), ("subs", "₀₁₂₃₄₅₆₇₈₉ₙ")):
         if bytes(face.getmask(samples[tag], features=[tag])) != bytes(face.getmask(target)):
             errors.append(f"{tag} does not match {target}")
+    return errors
+
+
+def verify_double_lines(face: ImageFont.FreeTypeFont) -> list[str]:
+    # Count connected ink regions, independent of the number of outline contours.
+    errors = []
+    groups = {
+        1: "╒╓╕╖╘╙╛╜╞╡╥╨╪╫",
+        2: "═║╔╗╚╝╟╢╤╧",
+        3: "╠╣╦╩",
+        4: "╬",
+    }
+    for expected, chars in groups.items():
+        for char in chars:
+            mask = face.getmask(char)
+            width = mask.size[0]
+            ink = {(i % width, i // width) for i, value in enumerate(bytes(mask)) if value >= 128}
+            count = 0
+            while ink:
+                count += 1
+                stack = [ink.pop()]
+                while stack:
+                    x, y = stack.pop()
+                    for point in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                        if point in ink:
+                            ink.remove(point)
+                            stack.append(point)
+            if count != expected:
+                errors.append(f"U+{ord(char):04X} {char} at {face.size}px: {count} ink regions, expected {expected}")
+    return errors
+
+
+def verify_ss10(pf: ImageFont.FreeTypeFont) -> list[str]:
+    errors = []
+    for text, reference in [
+        ("the ’80s.", "the ʼ80s."),
+        ("’90s", "ʼ90s"),
+        ("’90S", "ʼ90S"),
+        ("1984’S", "1984ʼS"),
+        ("2026’s plan", "2026ʼs plan"),
+    ]:
+        default_mask = bytes(pf.getmask(text))
+        enabled_mask = bytes(pf.getmask(text, features=["ss10"]))
+        reference_mask = bytes(pf.getmask(reference))
+        if default_mask == enabled_mask or enabled_mask != reference_mask:
+            errors.append(f"ss10 does not narrow the Western apostrophe in {text!r}")
+        if bytes(pf.getmask(text, features=["-calt", "ss10"])) != reference_mask:
+            errors.append(f"ss10 depends on calt in {text!r}")
+        if bytes(pf.getmask(text, features=["-ss10"])) != default_mask:
+            errors.append(f"ss10 cannot be disabled cleanly for {text!r}")
+    for text in ("don’t", "O’Reilly", "l’été"):
+        if bytes(pf.getmask(text)) != bytes(pf.getmask(text, features=["ss10"])):
+            errors.append(f"ss10 changed an already narrow word-internal apostrophe in {text!r}")
+    for text in (
+        "’", "’90", "2026’x", "x’90s", "l’90s", "’90x", "’90some", "’90s2", "’90s_a",
+        "’90s\u0304", "2026’s\u0304", "2026’string", "12026’s", "A2026’s", "2026’s2", "2026’s_a", "James’ notes",
+        "‘Open Source’ is here", "‘API’.", "‘API’,", "‘2026’ is", "‘AI’ and ‘UX’ today",
+        "“Hello World”", "‘Open Source’",
+    ):
+        if bytes(pf.getmask(text)) != bytes(pf.getmask(text, features=["ss10"])):
+            errors.append(f"ss10 changed Chinese or ambiguous punctuation in {text!r}")
+    apostrophe_alone = bytes(pf.getmask("2026’s plan", features=["ss10"]))
+    for tag, unaffected in (("chws", "“《"), ("halt", "“《"), ("dlig", "[x]"), ("ss09", "2×3")):
+        alone = bytes(pf.getmask(unaffected, features=[tag]))
+        combined = bytes(pf.getmask(unaffected, features=[tag, "ss10"]))
+        if alone != combined:
+            errors.append(f"ss10 interferes with {tag} on {unaffected!r}")
+        apostrophe_combined = bytes(pf.getmask("2026’s plan", features=[tag, "ss10"]))
+        if apostrophe_alone != apostrophe_combined:
+            errors.append(f"{tag} changes the ss10 Western apostrophe substitution")
+
     return errors
 
 
@@ -506,12 +740,34 @@ def verify_shaping(path: Path, reference_path: Path, index: int = 0) -> list[str
     if bytes(pf.getmask(below)) != bytes(pf.getmask(below, features=["-ccmp"])):
         errors.append("a below mark must leave the dot on j")
 
+    for size in (12, 14, 16, 18, 24):
+        small = ImageFont.truetype(str(path), size, index=index)
+        widths = [small.getlength(char + " ") for char in TASK_SYMBOLS]
+        spread = max(widths) - min(widths)
+        if spread > 0.05:
+            errors.append(
+                f"task symbol prefixes differ by {spread:.3f}px at {size}px: "
+                + ", ".join(f"{char}={width:.3f}" for char, width in zip(TASK_SYMBOLS, widths))
+            )
+    shade_ink = []
+    for shade in "░▒▓":
+        mask = pf.getmask(shade)
+        shade_ink.append(sum(bytes(mask)))
+    if not (shade_ink[0] < shade_ink[1] < shade_ink[2]):
+        errors.append(f"shade ink coverage must increase for ░▒▓, got {shade_ink}")
+
     for text in ("‘中文’", "‘A’", "A’中", "中’A", "don’t"):
         full_width = pf.getlength(text, features=["-calt"])
         reduction = full_width - pf.getlength(text)
         expected = pf.getlength("’") - pf.getlength("'") if text == "don’t" else 0
         if abs(reduction - expected) > 0.05:
             errors.append(f"unexpected apostrophe width adjustment in {text!r}: {reduction}px")
+
+    errors.extend(verify_ss10(pf))
+    errors.extend(verify_double_lines(pf))
+    for text in ("中文’90s", "“中文”", "‘中文’", "“API 文档”", "他说：“API”。", "中文’ test"):
+        if bytes(pf.getmask(text)) != bytes(pf.getmask(text, features=["ss10"])):
+            errors.append(f"ss10 changed mixed or Chinese punctuation in {text!r}")
 
     if not pf.getmask("㋿").getbbox():
         errors.append("U+32FF renders blank")
@@ -598,8 +854,43 @@ def verify_ttc(ttc_path: Path, ttf_total_bytes: int, family: Family) -> list[str
     return errors
 
 
+def verify_cross_weight_widths(family: Family) -> list[str]:
+    errors: list[str] = []
+    loaded = {}
+    for expected in STYLES:
+        suffix = expected["suffix"]
+        loaded[suffix] = TTFont(DIST / f"{family.compact}-{suffix}.ttf", lazy=True)
+    try:
+        widths = {}
+        cmaps = {}
+        for suffix, font in loaded.items():
+            cmaps[suffix] = font.getBestCmap()
+            widths[suffix] = {cp: font["hmtx"].metrics[name][0] for cp, name in cmaps[suffix].items()}
+        for left, right in (("Regular", "Bold"), ("Italic", "BoldItalic")):
+            if cmaps[left].keys() != cmaps[right].keys():
+                errors.append(f"{family.name} {left}/{right}: cmap coverage differs")
+                continue
+            differences = []
+            for cp in sorted(cmaps[left]):
+                actual = widths[left][cp]
+                expected_width = widths[right][cp]
+                if actual != expected_width and cp not in CROSS_WEIGHT_WIDTH_EXCEPTIONS:
+                    differences.append(f"U+{cp:04X} {actual}/{expected_width}")
+            if differences:
+                errors.append(
+                    f"{family.name} {left}/{right}: unexpected cross-weight width differences "
+                    f"({len(differences)}): " + ", ".join(differences[:20])
+                )
+    finally:
+        for font in loaded.values():
+            font.close()
+    return errors
+
+
 def verify_families() -> list[str]:
     errors = []
+    for family in (*FAMILIES, *NF_FAMILIES):
+        errors.extend(verify_cross_weight_widths(family))
     # GSUB ligatures follow the Han repertoire and have family-specific IDs.
     for style in STYLES:
         suffix = style["suffix"]
@@ -616,6 +907,9 @@ def verify_families() -> list[str]:
             first, second = a["hmtx"], b["hmtx"]
             if any(first[name][0] != second[right[cp]][0] for cp, name in left.items()):
                 errors.append(f"{suffix}: widths differ for shared codepoints")
+            for family in FAMILIES:
+                face = ImageFont.truetype(str(DIST / f"{family.compact}-{suffix}.ttf"), 128)
+                errors.extend(verify_double_lines(face))
             errors.extend(verify_options(
                 ImageFont.truetype(str(DIST / f"{INK.compact}-{suffix}.ttf"), 64),
                 ImageFont.truetype(str(DIST / f"{CLEAR.compact}-{suffix}.ttf"), 64),

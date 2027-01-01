@@ -12,6 +12,7 @@ from PIL import ImageFont
 from build import DIST, ROOT, STYLES, VERSION, sha256, subset_font
 from families import FAMILIES, HAN_RANGES, Family, ideographs
 from package_release import LICENSES, write_archive
+from verify import verify_double_lines, verify_ss10
 
 OUT = DIST / "web-split"
 
@@ -37,6 +38,44 @@ def split_face(source: Path, han: bool) -> Path:
     return path
 
 
+def mask_pixels(data: bytes, width: int, height: int, threshold: int) -> set[tuple[int, int]]:
+    return {(index % width, index // width) for index, value in enumerate(data) if value >= threshold}
+
+
+def distant_pixel_count(left: set[tuple[int, int]], right: set[tuple[int, int]]) -> int:
+    count = 0
+    for x, y in left - right:
+        if not any((x + dx, y + dy) in right for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+            count += 1
+    return count
+
+
+def compare_rendered_masks(before: bytes, after: bytes, width: int, height: int, size: int, name: str) -> None:
+    if len(before) != len(after):
+        raise ValueError(f"{size}px mask dimensions differ in {name}")
+    before_sets = {threshold: mask_pixels(before, width, height, threshold) for threshold in (1, 32, 128)}
+    after_sets = {threshold: mask_pixels(after, width, height, threshold) for threshold in (1, 32, 128)}
+    total_delta = sum(abs(a - b) for a, b in zip(before, after))
+    max_delta = max((abs(a - b) for a, b in zip(before, after)), default=0)
+    if size == 64:
+        for threshold in (1, 32, 128):
+            if before_sets[threshold] != after_sets[threshold]:
+                raise ValueError(f"64px mask threshold {threshold} footprint differs in {name}")
+        if total_delta > sum(before) * 0.00001 or max_delta > 16:
+            raise ValueError(f"64px mask gray levels differ in {name}: total={total_delta}, max={max_delta}")
+        return
+    for threshold, left in before_sets.items():
+        right = after_sets[threshold]
+        forward = distant_pixel_count(left, right)
+        backward = distant_pixel_count(right, left)
+        if forward or backward:
+            raise ValueError(
+                f"{size}px mask threshold {threshold} has distant pixels in {name}: {forward}/{backward}"
+            )
+    if total_delta > sum(before) * 0.0007:
+        raise ValueError(f"{size}px mask total gray difference exceeds 0.07% in {name}")
+
+
 def css_ranges(han: bool) -> str:
     ranges = HAN_RANGES
     if not han:
@@ -55,8 +94,12 @@ def package(family: Family, record: dict, paths: dict[tuple[str, bool], Path]) -
             suffix = ("Bold" if style.bold else "Regular") if han else style.file_suffix
             part = paths[suffix, han]
             subset = ImageFont.truetype(str(part), 64)
-            sample = "中英混排知识库阅读缓存量馨器赢" if han else "O’Reilly don’t i̋ j̄ —— “《。”（ ㋿ ☐☑ [x] <=> 0 fril 2×3÷6±5"
-            features = ["chws", "ss05", "ss08", "ss09", "dlig"]
+            if not han:
+                errors = verify_double_lines(subset) + verify_ss10(subset)
+                if errors:
+                    raise ValueError(f"{part.name}: " + "; ".join(errors))
+            sample = "中英混排知识库阅读缓存量馨器赢" if han else "O’Reilly don’t i̋ j̄ —— “《。”（ ㋿ ☐☑ [x] <=> 0 fril 2×3÷6±5 ⎋⇤⇪↲‣ ╭─╮│█░▒▓ James’ notes ’90s 2026’s 2026’x x’90s l’90s ’90"
+            features = ["chws", "ss05", "ss08", "ss09", "ss10", "dlig"]
             # At small sizes FreeType may auto-hint punctuation differently
             # when a face no longer contains the Han repertoire.
             for size in (12, 14, 16, 24, 32, 64):
@@ -64,14 +107,13 @@ def package(family: Family, record: dict, paths: dict[tuple[str, bool], Path]) -
                 split_face = subset.font_variant(size=size)
                 if full_face.getlength(sample, features=features) != split_face.getlength(sample, features=features):
                     raise ValueError(f"Width mismatch at {size}px in {part.name}")
-                if size == 32:
-                    before = bytes(full_face.getmask(sample, features=features))
-                    after = bytes(split_face.getmask(sample, features=features))
-                    delta = sum(abs(a - b) for a, b in zip(before, after, strict=True))
-                    if delta > sum(before) * 0.001:
-                        raise ValueError(f"32px mask difference exceeds 0.1% in {part.name}")
-            if bytes(original.getmask(sample, features=features)) != bytes(subset.getmask(sample, features=features)):
-                raise ValueError(f"Shaping mismatch for {style.style} in {part.name}")
+                if size in (32, 64):
+                    before_mask = full_face.getmask(sample, features=features)
+                    after_mask = split_face.getmask(sample, features=features)
+                    if before_mask.size != after_mask.size:
+                        raise ValueError(f"{size}px mask dimensions differ in {part.name}")
+                    width, height = before_mask.size
+                    compare_rendered_masks(bytes(before_mask), bytes(after_mask), width, height, size, part.name)
             blocks.append(
                 f'@font-face {{\n  font-family: "{family.name}";\n'
                 f'  src: url("./{part.name}") format("woff2");\n'

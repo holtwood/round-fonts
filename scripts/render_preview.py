@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Render side-by-side specimens from the two desktop collections."""
 
+import argparse
 from pathlib import Path
 from statistics import median
 
@@ -118,14 +119,14 @@ def render_small_sizes() -> Image.Image:
 
 
 def render_options() -> Image.Image:
-    image = Image.new("RGB", (1260, 656), "#f5f5f0")
+    image = Image.new("RGB", (1260, 716), "#f5f5f0")
     draw = ImageDraw.Draw(image)
     dark, muted = "#1c302e", "#516460"
     draw.text((36, 24), "字形与笔记符号", font=load_font(INK, 32, 1), fill=dark)
     draw.text((925, 36), "INK ROUND / CLEAR ROUND", font=load_font(INK, 20, 1), fill=muted)
     rows = (("", ""), ("ss07", "ss04"), ("ss08", "ss05"), ("onum", "ss06"))
     for x, family, accent in ((36, INK, "#324670"), (641, CLEAR, "#006c58")):
-        draw.rounded_rectangle((x, 90, x + 583, 621), 14, fill="white")
+        draw.rounded_rectangle((x, 90, x + 583, 681), 14, fill="white")
         label = load_font(family, 17)
         draw.text((x + 24, 111), f"{family.chinese}  {family.name}", font=load_font(family, 24, 1), fill=accent)
         for i, (tag, letter_tag) in enumerate(rows):
@@ -140,8 +141,12 @@ def render_options() -> Image.Image:
             draw.text((x + 24, 384 + 44 * i), tag or "默认", font=label, fill=muted)
             draw.text((x + 88, 379 + 44 * i), "[x] [ ] -> <- => <=> != >= <=", font=load_font(family, 25),
                       fill=dark, features=[tag] if tag else [])
-        for i, text in enumerate(("☐ ☑ ☒ ✔ ✗ ✘   ↳ ↪ ↩ ➜   ✦ ✧", "⌥ ⌃ ⌫ ⌦ ⇥ ↵   ⚙ ✎ ✉   H₂O x² aₙ")):
+        for i, text in enumerate(("☐ ☑ ☒ ✓ ✔ ✗ ✘   ↳ ↪ ↩ ➜   ✦ ✧", "⌥ ⌃ ⌫ ⌦ ⇥ ↵ ⎋ ⇤ ⇪ ↲ ‣   H₂O x² aₙ")):
             draw.text((x + 24, 490 + 55 * i), text, font=load_font(family, 23), fill=dark)
+        for i, tag in enumerate(("", "ss10")):
+            draw.text((x + 24, 602 + 34 * i), tag or "默认", font=label, fill=muted)
+            draw.text((x + 88, 598 + 34 * i), "‘API’.  the ’90s  2026’s plan", font=load_font(family, 21),
+                      fill=dark, features=[tag] if tag else [])
     return image
 
 
@@ -165,6 +170,18 @@ def render_desktop() -> Image.Image:
         draw.rounded_rectangle((left, 366, x + 557, 420), 8, fill=accent)
         draw.text((left + 18, 379), "\ue0a0 main  \ue0b1  \uf07b notes  \ue0b1  \uf00c 12 checks",
                   font=load_font(family, 22), fill="white")
+        bar_y = 430
+        middle = "#263c36"
+        light = "#d8e2dc"
+        draw.rectangle((left, bar_y, left + 170, bar_y + 24), fill=accent)
+        draw.rectangle((left + 170, bar_y, left + 360, bar_y + 24), fill=middle)
+        draw.rectangle((left + 360, bar_y, x + 557, bar_y + 24), fill=light)
+        status_font = load_font(family, 22)
+        draw.text((left + 12, bar_y + 1), "\ue0a0 main", font=status_font, fill="white")
+        draw.text((left + 170, bar_y + 1), "\ue0b0", font=status_font, fill=accent)
+        draw.text((left + 192, bar_y + 1), "notes", font=status_font, fill="white")
+        draw.text((left + 360, bar_y + 1), "\ue0b0", font=status_font, fill=middle)
+        draw.text((left + 382, bar_y + 1), "\uf00c 12 checks", font=status_font, fill=dark)
         for i, tag in enumerate(("", "ss09")):
             y = 463 + i * 60
             draw.text((left, y + 3), tag or "默认", font=load_font(family, 19), fill=muted)
@@ -173,9 +190,121 @@ def render_desktop() -> Image.Image:
     return image
 
 
+def render_reading_specimen() -> Image.Image:
+    image = Image.new("RGB", (1400, 1160), "#dce2da")
+    sizes = (12, 14, 16, 18, 24)
+    themes = (
+        ("浅色", "#fbfbf7", "#172421", "#5b6c68"),
+        ("深色", "#17211f", "#edf4ef", "#9fb1ab"),
+    )
+    samples = (
+        (0, "Regular  0OQD 1Il|! 5S 8B"),
+        (1, "Bold  0OQD 1Il|! 5S 8B"),
+        (2, "Italic  i̋ j̄ j̣ f̄ r̄  English"),
+        (3, "Bold Italic  粗斜体 English 中文直立"),
+    )
+    for row, (theme_name, background, ink, muted) in enumerate(themes):
+        for col, family in enumerate(FAMILIES):
+            x0 = 20 + col * 690
+            y0 = 20 + row * 570
+            x1 = x0 + 660
+            y1 = y0 + 540
+            draw = ImageDraw.Draw(image)
+            draw.rounded_rectangle((x0, y0, x1, y1), 14, fill=background)
+            accent = "#6f88c8" if family is INK and row else "#324670" if family is INK else "#43a98d" if row else "#006c58"
+            draw.text((x0 + 24, y0 + 18), f"{family.chinese}  {family.name} · {theme_name}", font=load_font(family, 22, 1), fill=accent)
+            y = y0 + 58
+            for size in sizes:
+                draw.text((x0 + 24, y), f"{size}px", font=load_font(family, 13), fill=muted)
+                line_y = y
+                for face, text in samples:
+                    draw.text((x0 + 82, line_y), text, font=load_font(family, size, face), fill=ink)
+                    line_y += max(17, size + 5)
+                y = line_y + 7
+    return image
+
+
+def render_grid_specimen() -> Image.Image:
+    image = Image.new("RGB", (1400, 1660), "#dce2da")
+    draw = ImageDraw.Draw(image)
+    sizes = (12, 14, 16, 24, 32)
+    themes = (
+        ("浅色", "#fbfbf7", "#172421", "#5b6c68"),
+        ("深色", "#17211f", "#edf4ef", "#9fb1ab"),
+    )
+    lines = (
+        "╭──────╮  ┏━━━━━━┓  ╔══╦══╗",
+        "│      │  ┃      ┃  ╠══╬══╣",
+        "╰──────╯  ┗━━━━━━┛  ╚══╩══╝",
+        "╒═╤═╕  ╓─╥─╖  ─┼─  ━╋━  ┄┆ ╱╲╳",
+        "▏▎▍▌▋▊▉█  ▁▂▃▄▅▆▇█  ░▒▓█  ▌▐▌▐",
+    )
+    for row, (theme_name, background, ink, muted) in enumerate(themes):
+        for col, family in enumerate(FAMILIES):
+            x0 = 20 + col * 690
+            y0 = 20 + row * 820
+            draw.rounded_rectangle((x0, y0, x0 + 660, y0 + 800), 14, fill=background)
+            accent = "#6f88c8" if family is INK and row else "#324670" if family is INK else "#43a98d" if row else "#006c58"
+            draw.text((x0 + 24, y0 + 18), f"{family.chinese}  {family.name} · {theme_name}", font=load_font(family, 22, 1), fill=accent)
+            y = y0 + 58
+            for size in sizes:
+                draw.text((x0 + 24, y), f"{size}px", font=load_font(family, 13), fill=muted)
+                line_y = y
+                for index, text in enumerate(lines):
+                    draw.text((x0 + 82, line_y), text, font=load_font(family, size), fill=ink)
+                    line_height = size * 1.171
+                    line_y += line_height
+                    if index in (2, 3):
+                        line_y += max(4, line_height * 0.35)
+                y = line_y + 5
+    return image
+
+
+def render_before_after(baseline: Path) -> Image.Image:
+    image = Image.new("RGB", (1240, 754), "#e7ece7")
+    draw = ImageDraw.Draw(image)
+    ink, muted = "#172421", "#526762"
+    title, label = load_font(INK, 26, 1), load_font(INK, 17)
+    draw.text((40, 23), "墨圆体  Ink Round Regular   /   符号与排版对比", font=title, fill=ink)
+    for col, (folder, version, color) in enumerate((
+        (baseline, "v0.5.0", "#43577c"), (DIST, "v0.6.0", "#006c58"),
+    )):
+        x = 60 + col * 600
+        draw.rounded_rectangle((x - 30, 80, x + 550, 724), 16, fill="#fffefa")
+        draw.text((x, 100), version, font=title, fill=color)
+        draw.line((x, 145, x + 515, 145), fill="#dce2da")
+        face = ImageFont.truetype(str(folder / "InkRound-Regular.ttf"), 32)
+        for y, heading in (
+            (165, "任务列表  /  32px"), (294, "键盘与列表符号  /  32px"),
+            (386, "双线与圆角  /  32px"), (565, "进度与阴影  /  24px"),
+            (641, "英文撇号  /  26px" + ("  ·  ss10 开启" if col else "  ·  默认")),
+        ):
+            draw.text((x, y), heading, font=label, fill=muted)
+        draw.text((x, 196), "✓ 完成", font=face, fill=ink)
+        draw.text((x, 234), "✔ 完成", font=face, fill=ink)
+        draw.text((x + 176, 215), "☐ ☑ ☒ ✗ ✘", font=face, fill=ink)
+        if col:
+            draw.text((x, 326), "⎋  ⇤  ⇪  ↲  ‣", font=face, fill=ink)
+        else:
+            draw.text((x, 334), "原字体未收录这五个符号", font=label, fill=muted)
+        for row, line in enumerate(("╔══╦══╗   ╭──────╮", "╠══╬══╣   │      │", "╚══╩══╝   ╰──────╯")):
+            draw.text((x, 422 + row * 32 * 1.171), line, font=face, fill=ink)
+        draw.text((x, 596), "▏▎▍▌▋▊▉█  ▁▂▃▄▅▆▇█  ░▒▓█", font=face.font_variant(size=24), fill=ink)
+        draw.text((x, 672), "‘API’.  ’90s  2026’s plan", font=face.font_variant(size=26),
+                  fill=ink, features=["ss10"] if col else [])
+    return image
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--baseline", type=Path, help="v0.5.0 TTF directory for the comparison specimen")
+    args = parser.parse_args()
     PREVIEW.mkdir(exist_ok=True)
+    if args.baseline:
+        render_before_after(args.baseline).save(PREVIEW / "v0.6.0-before-after.png", optimize=True)
     render_comparison().save(PREVIEW / "holtwood-rounded-notes-preview.png", optimize=True)
     render_small_sizes().save(PREVIEW / "holtwood-rounded-notes-small-sizes.png", optimize=True)
     render_options().save(PREVIEW / "features.png", optimize=True)
     render_desktop().save(PREVIEW / "desktop.png", optimize=True)
+    render_reading_specimen().save(PREVIEW / "reading.png", optimize=True)
+    render_grid_specimen().save(PREVIEW / "grid.png", optimize=True)

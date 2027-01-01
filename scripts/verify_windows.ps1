@@ -27,10 +27,24 @@ foreach ($name in $expected.Keys) {
         if ([IO.Path]::GetFileName($face.FontUri.LocalPath) -ne $file) { throw "请将 $file 放在独立的 TTC 目录" }
         if ($face.FamilyNames[$zh] -ne $expected[$name]) { throw "$name 中文名称不匹配" }
         $style = "$($type.Style) $($type.Weight)"
-        foreach ($char in '量墨清O0☑⚙ₙ✧'.ToCharArray()) {
-            $glyph = $face.CharacterToGlyphMap[[int]$char]
+        $fullWidth = '☐☑☒✓✔✗✘⎋⇤⇪↲‣'
+        $samples = ('量墨清O0⚙ₙ✧' + $fullWidth).ToCharArray() + (0x2500..0x259F)
+        foreach ($sample in $samples) {
+            $cp = [int]$sample
+            $glyph = $face.CharacterToGlyphMap[$cp]
             if (!$glyph -or $face.GetGlyphOutline($glyph, 16, 16).IsEmpty()) {
-                throw "$name $style 字形缺失或为空 $char"
+                throw "$name $style 字形缺失或为空 $([char]$cp)"
+            }
+            if ($cp -ge 0x2500 -and $cp -le 0x259F) {
+                $expectedWidth = 594
+            } elseif ($fullWidth.Contains([char]$cp)) {
+                $expectedWidth = 1000
+            } else {
+                continue
+            }
+            $width = [Math]::Round(1000 * $face.AdvanceWidths[$glyph])
+            if ($width -ne $expectedWidth) {
+                throw "$name $style $([char]$cp) 实测字宽 $width，预期 $expectedWidth"
             }
         }
         foreach ($cp in 0xE0B0, 0xF09B, 0xF0320) {

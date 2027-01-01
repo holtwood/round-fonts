@@ -9,7 +9,7 @@ from fontTools.ttLib.tables._g_l_y_f import flagOverlapSimple
 
 VARIANTS = ("onum", "ss04", "ss05", "ss06", "ss07", "ss08", "ss09", "subs", "sups")
 COMPACT_MATH = "×÷±"
-SYMBOLS = "☐☑☒✔✗✘↳↪↩➜⌥⌃⌫⌦⇥↵⚙✎✉✦✧"
+SYMBOLS = "☐☑☒✔✗✘↳↪↩➜⌥⌃⌫⌦⇥↵⚙✎✉✦✧⎋⇤⇪↲‣"
 LIGATURES = {
     "<=>": "⇔", "->": "→", "<-": "←", "=>": "⇒",
     "!=": "≠", ">=": "≥", "<=": "≤", "[ ]": "☐", "[x]": "☑", "[X]": "☑",
@@ -67,6 +67,33 @@ def add_subscript_n(font: TTFont) -> None:
     font["glyf"]["uni2099"] = pen.glyph()
     font["hmtx"]["uni2099"] = font["hmtx"][base]
     cmap[ord("ₙ")] = "uni2099"
+
+
+def center_check_mark(font: TTFont) -> None:
+    cmap = font.getBestCmap()
+    glyph_name = cmap.get(0x2713)
+    if glyph_name is None:
+        raise RuntimeError("missing U+2713 before task symbol alignment")
+    aliases = [cp for cp, name in cmap.items() if name == glyph_name]
+    if aliases != [0x2713]:
+        raise RuntimeError(f"U+2713 unexpectedly shares {glyph_name} with {aliases}")
+    references = []
+    for other_name in font.getGlyphOrder():
+        other = font["glyf"][other_name]
+        if other.isComposite() and any(component.glyphName == glyph_name for component in other.components):
+            references.append(other_name)
+    if references:
+        raise RuntimeError(f"U+2713 has unexpected composite references: {references}")
+
+    glyph = font["glyf"][glyph_name]
+    glyph.recalcBounds(font["glyf"])
+    dx = round((1000 - glyph.xMin - glyph.xMax) / 2)
+    if glyph.numberOfContours > 0 and dx:
+        coords, _end_pts, _flags = glyph.getCoordinates(font["glyf"])
+        coords.translate((dx, 0))
+        glyph.coordinates = coords
+        glyph.recalcBounds(font["glyf"])
+    font["hmtx"].metrics[glyph_name] = (1000, glyph.xMin)
 
 
 def symbol_outline(char: str, bold: bool):
@@ -148,6 +175,28 @@ def symbol_outline(char: str, bold: bool):
     elif char == "✉":
         stroke((92, 93), (908, 93), (908, 657), (92, 657), (92, 93))
         stroke((103, 646), (500, 327), (897, 646))
+    elif char == "⎋":
+        arc = []
+        for step in range(31):
+            angle = (165 + step * 10) * pi / 180
+            arc.append((500 + 235 * cos(angle), 350 + 235 * sin(angle)))
+        stroke(*arc)
+        stroke((392, 548), (255, 685))
+        stroke((238, 574), (255, 685), (365, 680))
+    elif char == "⇤":
+        stroke((160, 650), (160, 100), width=weight + 10)
+        stroke((850, 375), (300, 375), width=weight + 20)
+        stroke((520, 585), (290, 375), (520, 165), width=weight + 20)
+    elif char == "⇪":
+        stroke((230, 120), (770, 120), width=weight + 20)
+        stroke((500, 230), (500, 650), width=weight + 20)
+        stroke((310, 450), (500, 660), (690, 450), width=weight + 20)
+    elif char == "↲":
+        stroke((760, 700), (760, 300), (270, 300), width=weight + 20)
+        stroke((480, 500), (270, 300), (480, 100), width=weight + 20)
+    elif char == "‣":
+        inset = 0 if bold else 20
+        polygon([(300 + inset, 145 + inset), (300 + inset, 605 - inset), (700 - inset, 375)])
     elif char in "✦✧":
         polygon([(500, 800), (630, 505), (925, 375), (630, 245),
                  (500, -50), (370, 245), (75, 375), (370, 505)])

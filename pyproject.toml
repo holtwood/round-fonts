@@ -1,6 +1,6 @@
 [project]
 name = "holtwood-rounded-notes"
-version = "0.5.0"
+version = "0.6.0"
 description = "Ink Round and Clear Round bilingual notes fonts"
 requires-python = ">=3.11"
 dependencies = [
