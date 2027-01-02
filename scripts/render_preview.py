@@ -151,41 +151,72 @@ def render_options() -> Image.Image:
 
 
 def render_desktop() -> Image.Image:
-    image = Image.new("RGB", (1260, 636), "#f5f5f0")
+    image = Image.new("RGB", (1260, 840), "#f5f5f0")
     draw = ImageDraw.Draw(image)
-    dark, muted = "#1c302e", "#516460"
-    draw.text((36, 24), "桌面图标与数学符号", font=load_font(INK, 32, 1), fill=dark)
-    draw.text((962, 35), "NERD FONTS  /  3.5.1", font=load_font(INK, 20, 1), fill=muted)
+    dark, muted, line = "#1c302e", "#516460", "#dce2da"
+    draw.text((36, 24), "桌面图标、状态栏与数学符号", font=load_font(INK, 32, 1), fill=dark)
+    draw.text((884, 35), "Nerd Fonts 3.5.1  /  ss09", font=load_font(INK, 20, 1), fill=muted)
+
+    def section_heading(x: int, y: int, family: Family, title: str, note: str = "") -> None:
+        draw.text((x, y), title, font=load_font(family, 19, 1), fill=dark)
+        if note:
+            draw.text((x, y + 27), note, font=load_font(family, 16), fill=muted)
+
     for x, family, accent in zip((36, 641), NF_FAMILIES, ("#324670", "#006c58")):
-        draw.rounded_rectangle((x, 90, x + 583, 605), 14, fill="white")
+        draw.rounded_rectangle((x, 90, x + 583, 802), 14, fill="white")
         left = x + 26
-        draw.text((left, 115), f"{family.chinese}  {family.name}", font=load_font(family, 25, 1), fill=accent)
-        for i, (face, text) in enumerate((
-            (0, "\uea83  项目笔记    \ue606  main.py    \ue60b  config.json"),
-            (1, "\uf09b  仓库动态    \ue0a0  main       \U000f05e0  已同步"),
-            (2, "\uea85  Terminal   \ue73c  Python     \ue7b0  Docker"),
-            (3, "\uf401  Release    \ue702  Git        \uf121  Code Review"),
-        )):
-            draw.text((left, 173 + 46 * i), text, font=load_font(family, 21, face), fill=dark)
-        draw.rounded_rectangle((left, 366, x + 557, 420), 8, fill=accent)
-        draw.text((left + 18, 379), "\ue0a0 main  \ue0b1  \uf07b notes  \ue0b1  \uf00c 12 checks",
-                  font=load_font(family, 22), fill="white")
-        bar_y = 430
-        middle = "#263c36"
-        light = "#d8e2dc"
-        draw.rectangle((left, bar_y, left + 170, bar_y + 24), fill=accent)
-        draw.rectangle((left + 170, bar_y, left + 360, bar_y + 24), fill=middle)
-        draw.rectangle((left + 360, bar_y, x + 557, bar_y + 24), fill=light)
-        status_font = load_font(family, 22)
-        draw.text((left + 12, bar_y + 1), "\ue0a0 main", font=status_font, fill="white")
-        draw.text((left + 170, bar_y + 1), "\ue0b0", font=status_font, fill=accent)
-        draw.text((left + 192, bar_y + 1), "notes", font=status_font, fill="white")
-        draw.text((left + 360, bar_y + 1), "\ue0b0", font=status_font, fill=middle)
-        draw.text((left + 382, bar_y + 1), "\uf00c 12 checks", font=status_font, fill=dark)
+        right = x + 557
+        draw.text((left, 113), f"{family.chinese}  {family.name}", font=load_font(family, 25, 1), fill=accent)
+
+        section_heading(left, 160, family, "文件与开发工具图标", "选自 Nerd Fonts，普通版不包含这些私用区图标")
+        items = (
+            ("\uea83", "项目笔记"), ("\ue606", "main.py"),
+            ("\uf09b", "仓库动态"), ("\ue702", "Git"),
+            ("\uea85", "Terminal"), ("\ue7b0", "Docker"),
+            ("\ue60b", "config.json"), ("\uf121", "Code Review"),
+        )
+        icon_font = load_font(family, 21)
+        item_font = load_font(family, 19)
+        for index, (icon, text) in enumerate(items):
+            col, row = index % 2, index // 2
+            ix = left + col * 272
+            iy = 216 + row * 40
+            draw.rounded_rectangle((ix, iy - 4, ix + 34, iy + 28), 8, fill="#eef2ed")
+            draw.text((ix + 17, iy + 12), icon, font=icon_font, fill=accent, anchor="mm")
+            draw.text((ix + 45, iy), text, font=item_font, fill=dark)
+
+        draw.line((left, 384, right, 384), fill=line)
+        section_heading(left, 406, family, "状态栏分隔符", "上：面包屑分隔；下：Powerline 填充相邻色块")
+
+        crumb_y = 468
+        draw.rounded_rectangle((left, crumb_y, right, crumb_y + 42), 8, fill=accent)
+        draw.text((left + 18, crumb_y + 9), "\ue0a0 main  \ue0b1  \uf07b notes  \ue0b1  \uf00c 12 checks",
+                  font=load_font(family, 21), fill="white")
+
+        power_y = 538
+        power_font = load_font(family, 22)
+        power_h = round(22 * 1.171)
+        middle, light = "#263c36", "#d8e2dc"
+        widths = (150, 188, right - left - 338)
+        x1 = left + widths[0]
+        x2 = x1 + widths[1]
+        draw.rectangle((left, power_y, x1, power_y + power_h), fill=accent)
+        draw.rectangle((x1, power_y, x2, power_y + power_h), fill=middle)
+        draw.rectangle((x2, power_y, right, power_y + power_h), fill=light)
+        draw.text((left + 12, power_y - 1), "\ue0a0 main", font=power_font, fill="white")
+        draw.text((x1, power_y - 1), "\ue0b0", font=power_font, fill=accent)
+        draw.text((x1 + 24, power_y - 1), "\uf07b notes", font=power_font, fill="white")
+        draw.text((x2, power_y - 1), "\ue0b0", font=power_font, fill=middle)
+        draw.text((x2 + 24, power_y - 1), "\uf00c 12 checks", font=power_font, fill=dark)
+        draw.text((left, 584), "图标位于 Unicode 私用区；分享笔记时，接收方也需要兼容 NF 的字体。",
+                  font=load_font(family, 16), fill=muted)
+
+        draw.line((left, 622, right, 622), fill=line)
+        section_heading(left, 644, family, "紧凑数学符号", "ss09 让 ×、÷、± 与数字等宽；默认保留中文全角形式")
         for i, tag in enumerate(("", "ss09")):
-            y = 463 + i * 60
-            draw.text((left, y + 3), tag or "默认", font=load_font(family, 19), fill=muted)
-            draw.text((left + 78, y), "1920×1080   2×3÷6=1   30±5℃", font=load_font(family, 25),
+            y = 705 + i * 39
+            draw.text((left, y + 3), tag or "默认", font=load_font(family, 17), fill=muted)
+            draw.text((left + 76, y), "1920×1080   2×3÷6=1   30±5℃", font=load_font(family, 23),
                       fill=dark, features=[tag] if tag else [])
     return image
 

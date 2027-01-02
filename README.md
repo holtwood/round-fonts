@@ -24,7 +24,7 @@
 
 两套 NF 版分别增加 10,053 个私用区图标，选自 Nerd Fonts 3.5.1 的 9 组图标。原有字符的字形和字宽保持不变。图标在四个字型中保持直立，普通图标宽 1000，Powerline 分隔符宽 594。中英文宽度比仍为 1000∶594，依赖严格两格中文的终端可能出现错位。分享含私用区图标的笔记时，接收方需要兼容字体。
 
-![桌面图标、Powerline 分隔符和紧凑数学符号对照](preview/desktop.png)
+![桌面图标、状态栏分隔符和紧凑数学符号对照](preview/desktop.png)
 
 ## 字形选项与笔记符号
 
@@ -65,16 +65,27 @@
 
 ## 选择与安装
 
-从 [v0.6.0 发布页](https://github.com/holtwood/round-fonts/releases/tag/v0.6.0) 下载对应的压缩包。每包都附有使用指南和许可证。同一字体族的桌面安装请选择 TTC 或 TTF 其中一种。
+先按用途选字体族，再按运行环境选压缩包。四个字体族可以同时安装。
 
-| 格式 | 墨圆体 | 清圆体 |
+| 选择 | 含义与适用场景 |
+| --- | --- |
+| 墨圆体 / Ink Round | 资源圆体底库，加粗对比鲜明；适合标题、重点标记和需要明显粗细层次的笔记 |
+| 清圆体 / Clear Round | 文渊圆体底库，加粗较轻；适合长文阅读和希望中文加粗幅度接近英文的正文 |
+| 普通版 | 不占用 Unicode 私用区；适合日常阅读、写作、网页和跨设备分享 |
+| NF 版 | 增加 10,053 个 Nerd Fonts 图标；适合本地终端、状态栏、文件和开发工具图标。接收方也需要兼容 NF 的字体 |
+
+文件名依次由字体族、可选的 NF、版本号和格式组成，例如 `InkRound-v0.6.0-desktop-ttc.zip`、`ClearRoundNF-v0.6.0-ttf.zip`。
+
+| 压缩包后缀 | 内容 | 适用场景 |
 | --- | --- | --- |
-| 桌面 TTC，单文件含四个字型 | `InkRound-v0.6.0-desktop-ttc.zip` | `ClearRound-v0.6.0-desktop-ttc.zip` |
-| 独立 TTF，适合仅支持 TTF 的软件 | `InkRound-v0.6.0-ttf.zip` | `ClearRound-v0.6.0-ttf.zip` |
-| 网页或多端同步，四个 WOFF2 和一份 CSS | `InkRound-v0.6.0-woff2.zip` | `ClearRound-v0.6.0-woff2.zip` |
-| 网页按需加载，六个 WOFF2 和一份 CSS | `InkRound-v0.6.0-web-split.zip` | `ClearRound-v0.6.0-web-split.zip` |
-| NF 桌面 TTC | `InkRoundNF-v0.6.0-desktop-ttc.zip` | `ClearRoundNF-v0.6.0-desktop-ttc.zip` |
-| NF 独立 TTF | `InkRoundNF-v0.6.0-ttf.zip` | `ClearRoundNF-v0.6.0-ttf.zip` |
+| `desktop-ttc.zip` | 单个 TTC，含常规、粗体、斜体、粗斜体 | 桌面安装首选；体积小，四个字型不易漏装 |
+| `ttf.zip` | 四个独立 TTF | 应用不识别 TTC，或要求选择独立字体文件 |
+| `woff2.zip` | 四个完整 WOFF2 和一份 CSS | 网页、多端同步；只提供普通版 |
+| `web-split.zip` | 四个文字 WOFF2、两个共享汉字 WOFF2 和一份 CSS | 网页同时使用四种字型且重视流量；需保持包内文件相对位置 |
+
+**为什么只有 TTF/TTC，没有 OTF？** 扩展名不代表是否支持 OpenType 特性。发布的 `.ttf` / `.ttc` 仍是 OpenType 字体，包含 GSUB/GPOS 等排版特性，只是轮廓采用 TrueType `glyf` 形式。常见意义上的 `.otf` 使用 CFF/PostScript 轮廓，需要额外转换和验证，对目标桌面环境没有明确兼容性收益，因此桌面只发布 TTF/TTC，网页发布 WOFF2。
+
+从 [v0.6.0 发布页](https://github.com/holtwood/round-fonts/releases/tag/v0.6.0) 下载对应的压缩包。每包都附有使用指南和许可证。同一字体族的桌面安装请选择 TTC 或 TTF 其中一种。
 
 - Windows 解压后右键单击所选字体的 TTC 或 TTF，选择“安装”。
 - macOS 双击字体文件，通过字体册安装。
@@ -210,6 +221,7 @@ scripts/hint_preview.py       # 自动 Hinting 对照实验
 scripts/package_release.py    # release zip 与校验和
 scripts/check_release_archives.py # ZIP 内容、CRC、清单与哈希验证
 scripts/audit_release_diff.py # 基线、TTC 与 NF 差异审计
+docs/release-guide.md         # GitHub Releases 标题与正文规范
 licenses/                     # 本项目与上游许可证文本
 preview/                      # 预览图与本地 HTML 预览
 dist/                         # 构建清单、生成的字体与发布包
